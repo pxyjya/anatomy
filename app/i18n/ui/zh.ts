@@ -2,14 +2,14 @@ import type { UiDictionary } from "../types";
 
 export const ui: UiDictionary = {
   meta: {
-    title: "Anatomy Atelier — 像艺术家一样学解剖",
+    title: "人体解剖工作室 — 像艺术家一样学解剖",
     description:
-      "在互动解剖工作室中探索医学级细节的 3D 器官——心脏、大脑、肺、肝、肾、眼、肠、胰腺与皮肤。",
-    ogTitle: "Anatomy Atelier — 像艺术家一样学解剖",
-    ogDescription: "通过沉浸式、医学级细节的 3D 标本学习解剖学。",
-    imageAlt: "一颗悬浮于基座之上的解剖学心脏标本，旁边是 Anatomy Atelier 字标",
+      "在互动解剖工作室中探索医学级细节的 三维器官——心脏、大脑、肺、肝、肾、眼、肠、胰腺与皮肤。",
+    ogTitle: "人体解剖工作室 — 像艺术家一样学解剖",
+    ogDescription: "通过沉浸式、医学级细节的 三维标本学习解剖学。",
+    imageAlt: "一颗悬浮于基座之上的解剖学心脏标本，旁边是 人体解剖工作室 字标",
   },
-  brand: { tagline: "像艺术家一样学解剖", home: "Anatomy Atelier 首页" },
+  brand: { tagline: "像艺术家一样学解剖", home: "人体解剖工作室 首页" },
   nav: { explore: "探索", systems: "系统", lessons: "课程", library: "资料库", notes: "笔记" },
   search: { placeholder: "搜索器官或主题…" },
   profile: { open: "打开学习者档案" },
@@ -20,16 +20,16 @@ export const ui: UiDictionary = {
     quoteLine1: "学习", quoteLine2: "是一种好奇心。", quoteSign: "继续探索吧！",
   },
   tools: {
-    label: "3D 查看器工具", rotate: "旋转", zoom: "缩放", isolate: "单独显示",
+    label: "三维查看器工具", rotate: "旋转", zoom: "缩放", isolate: "单独显示",
     section: "剖面", layers: "分层", compare: "对比", reset: "重置",
   },
   viewer: {
     title: "{organ}互动查看器",
-    canvas: "可交互的 3D 解剖模型。拖动旋转，滚动缩放，点击圆点可阅读该结构的说明。",
+    canvas: "可交互的 三维解剖模型。拖动旋转，滚动缩放，点击圆点可阅读该结构的说明。",
     tip: "提示", tipDrag: "拖动以旋转", tipScroll: "滚动以缩放",
     tipClick: "点击圆点了解更多",
     loading: "正在准备{organ}", autoRotate: "自动旋转",
-    caption: "3D 标本 · 点击圆点探索", structures: "本标本中的结构",
+    caption: "三维标本 · 点击圆点探索", structures: "本标本中的结构",
   },
   info: {
     kicker: "{organ}", keyFacts: "关键数据", size: "大小", weight: "重量", daily: "每日",

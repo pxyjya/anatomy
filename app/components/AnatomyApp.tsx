@@ -107,8 +107,8 @@ function LanguageSwitcher({ locale, t }: { locale: LocaleConfig; t: UiDictionary
         }}
       >
         {locales.map((entry) => (
-          <option key={entry.code} value={entry.code} lang={entry.code}>
-            {entry.nativeName}
+          <option key={entry.code} value={entry.code} lang={locale.code === "zh" ? "zh-CN" : entry.code}>
+            {locale.code === "zh" ? new Intl.DisplayNames("zh-CN", {type:"language"}).of(entry.code) : entry.nativeName}
           </option>
         ))}
       </select>
@@ -173,10 +173,10 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     <main className="app-shell">
       <header className="topbar">
         <button className="brand" type="button" onClick={() => selectOrgan("heart")} aria-label={t.brand.home}>
-          <strong>Anatomy Atelier<sup>✦</sup></strong>
+          <strong>人体解剖工作室<sup>✦</sup></strong>
           <em>{t.brand.tagline}</em>
         </button>
-        <nav className="main-nav" aria-label="Primary navigation">
+        <nav className="main-nav" aria-label={locale.code === "zh" ? "主导航" : "Primary navigation"}>
           <button className="active"><Compass size={17} /> {t.nav.explore}</button>
           <button><BrainCircuit size={17} /> {t.nav.systems}</button>
           <button onClick={() => setModal("lesson")}><BookOpen size={17} /> {t.nav.lessons}</button>
@@ -188,7 +188,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search.placeholder} />
         </label>
         <LanguageSwitcher locale={locale} t={t} />
-        <button className="profile" aria-label={t.profile.open}><span>MA</span><ChevronDown size={15} /></button>
+        <button className="profile" aria-label={t.profile.open}><span>{locale.code === "zh" ? "我" : "MA"}</span><ChevronDown size={15} /></button>
         <button className="mobile-library-trigger" onClick={() => setMobileLibrary(true)} aria-label={t.library.open}><LibraryBig size={20} /></button>
       </header>
 
@@ -226,7 +226,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           </blockquote>
         </aside>
 
-        <OrganViewer
+        <OrganViewer chinese={locale.code === "zh"}
           organ={organ}
           t={t}
           autoRotate={autoRotate}

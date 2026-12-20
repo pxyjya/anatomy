@@ -18,7 +18,7 @@ export const locales: LocaleConfig[] = [
   { code: "en", nativeName: "English",  englishName: "English",    country: "United States", dir: "ltr", script: "latin",      intl: "en_US" },
   { code: "es", nativeName: "Español",  englishName: "Spanish",    country: "Spain",         dir: "ltr", script: "latin",      intl: "es_ES" },
   { code: "hi", nativeName: "हिन्दी",     englishName: "Hindi",      country: "India",         dir: "ltr", script: "devanagari", intl: "hi_IN" },
-  { code: "zh", nativeName: "中文",      englishName: "Chinese",    country: "China",         dir: "ltr", script: "sc",         intl: "zh_CN" },
+  { code: "zh", nativeName: "简体中文",      englishName: "Chinese",    country: "China",         dir: "ltr", script: "sc",         intl: "zh_CN" },
   { code: "ar", nativeName: "العربية",    englishName: "Arabic",     country: "Egypt",         dir: "rtl", script: "arabic",     intl: "ar_EG" },
   { code: "pt", nativeName: "Português", englishName: "Portuguese", country: "Brazil",        dir: "ltr", script: "latin",      intl: "pt_BR" },
   { code: "fr", nativeName: "Français", englishName: "French",     country: "France",        dir: "ltr", script: "latin",      intl: "fr_FR" },
@@ -29,7 +29,7 @@ export const locales: LocaleConfig[] = [
   { code: "ko", nativeName: "한국어",     englishName: "Korean",     country: "South Korea",   dir: "ltr", script: "kr",         intl: "ko_KR" },
 ];
 
-export const defaultLocale = "en";
+export const defaultLocale = "zh";
 export const localeCodes = locales.map((locale) => locale.code);
 
 export function getLocale(code: string): LocaleConfig {

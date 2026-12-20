@@ -18,7 +18,7 @@ import type { Hotspot, Organ } from "../i18n/merge";
 import { format, type UiDictionary } from "../i18n/types";
 import type { AnatomyViewer } from "../lib/three/viewer";
 
-type Props = {
+type Props = { chinese: boolean;
   organ: Organ;
   t: UiDictionary;
   autoRotate: boolean;
@@ -162,7 +162,7 @@ function useAuthoringFlag() {
   );
 }
 
-export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCompare, quizActive, onQuizExit }: Props) {
+export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compare, onCompare, quizActive, onQuizExit }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<AnatomyViewer | null>(null);
   const organRef = useRef(organ);
@@ -390,7 +390,7 @@ export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCom
 
       <div className="view-caption">
         <span>{t.viewer.caption}</span>
-        <strong>{organ.scientificName}</strong>
+        <strong>{chinese ? organ.name : organ.scientificName}</strong>
       </div>
     </section>
   );
