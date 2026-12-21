@@ -111,6 +111,8 @@ export class AnatomyViewer {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.055;
     this.controls.enablePan = false;
+    // Keep the camera above the plinth while allowing a full horizontal orbit.
+    this.controls.maxPolarAngle = Math.PI / 2;
     this.controls.minDistance = 4.8;
     this.controls.maxDistance = 12;
     this.controls.autoRotate = true;
@@ -290,7 +292,7 @@ export class AnatomyViewer {
 
     // Anchor the dots while the organ is still invisible, then play the intro.
     this.hotspots.attach(organ.pivot, hotspots, organ.meshes);
-    this.hotspots.setPixelSize(DOT_PIXELS, this.height, CAMERA_FOV);
+    this.hotspots.setPixelSize(DOT_PIXELS, this.height, this.camera.getEffectiveFOV());
     if (this.crossSection) this.applyClipping(true);
 
     const glow = this.scene.getObjectByName("organ-glow") as THREE.PointLight | undefined;
@@ -433,9 +435,12 @@ export class AnatomyViewer {
     this.width = Math.max(this.container.clientWidth, 1);
     this.height = Math.max(this.container.clientHeight, 1);
     this.camera.aspect = this.width / this.height;
+    // On narrow screens fit the specimen to the shorter dimension.
+    this.camera.zoom = window.matchMedia("(max-width: 760px)").matches
+      ? Math.min(1, this.camera.aspect) : 1;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(this.width, this.height, false);
-    this.hotspots.setPixelSize(DOT_PIXELS, this.height, CAMERA_FOV);
+    this.hotspots.setPixelSize(DOT_PIXELS, this.height, this.camera.getEffectiveFOV());
     this.dirty = true;
   }
 
@@ -608,8 +613,12 @@ export class AnatomyViewer {
   }
 
   zoom(direction: 1 | -1) {
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    const distance = THREE.MathUtils.clamp(offset.length() + direction * 1.2,
+      this.controls.minDistance, this.controls.maxDistance);
+    const point = offset.setLength(distance).add(this.controls.target);
     this.tween(this.camera.position, {
-      z: THREE.MathUtils.clamp(this.camera.position.z + direction * 1.2, 4.8, 12),
+      x: point.x, y: point.y, z: point.z,
       duration: 0.5,
       ease: "power2.out",
     });

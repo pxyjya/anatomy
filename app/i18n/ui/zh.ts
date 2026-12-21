@@ -20,8 +20,8 @@ export const ui: UiDictionary = {
     quoteLine1: "学习", quoteLine2: "是一种好奇心。", quoteSign: "继续探索吧！",
   },
   tools: {
-    label: "三维查看器工具", rotate: "旋转", zoom: "缩放", isolate: "单独显示",
-    section: "剖面", layers: "分层", compare: "对比", reset: "重置",
+    label: "三维查看器工具", rotate: "旋转", zoom: "放大", isolate: "底座",
+    section: "剖面", layers: "线框", compare: "对比", reset: "重置",
   },
   viewer: {
     loadError: "模型加载失败，请检查网络后刷新页面。",

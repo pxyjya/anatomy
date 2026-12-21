@@ -282,6 +282,15 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
     }
   };
 
+  const hints: Record<string, string> = {
+    rotate: autoRotate ? "暂停自动旋转" : "开启自动旋转",
+    zoom: "放大模型，双指捏合可缩小",
+    isolate: "淡化或恢复底座",
+    section: "切换剖面视图",
+    layers: "切换线框视图",
+    compare: "对比器官",
+    reset: "恢复初始视角",
+  };
   const tools = [
     { id: "rotate", label: t.tools.rotate, icon: RotateCcw },
     { id: "zoom", label: t.tools.zoom, icon: Search },
@@ -304,8 +313,9 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
             type="button"
             className={`tool-button ${(activeTool === id || (id === "compare" && compare)) ? "active" : ""}`}
             onClick={() => handleTool(id)}
-            aria-pressed={activeTool === id || (id === "compare" && compare)}
-            title={label}
+            aria-pressed={id === "rotate" ? autoRotate : id === "zoom" || id === "reset" ? undefined : activeTool === id || (id === "compare" && compare)}
+            title={chinese ? hints[id] : label}
+            aria-label={chinese ? label + "，" + hints[id] : label}
           >
             <Icon size={19} strokeWidth={1.65} />
             <span>{label}</span>
