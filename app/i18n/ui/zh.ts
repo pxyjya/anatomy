@@ -4,9 +4,9 @@ export const ui: UiDictionary = {
   meta: {
     title: "人体解剖工作室 — 像艺术家一样学解剖",
     description:
-      "在互动解剖工作室中探索医学级细节的 三维器官——心脏、大脑、肺、肝、肾、眼、肠、胰腺与皮肤。",
+      "在互动解剖工作室中探索 三维器官——心脏、脑、肺、肝、肾、眼、肠、胰腺与皮肤。",
     ogTitle: "人体解剖工作室 — 像艺术家一样学解剖",
-    ogDescription: "通过沉浸式、医学级细节的 三维标本学习解剖学。",
+    ogDescription: "通过互动式三维模型学习人体解剖学。",
     imageAlt: "一颗悬浮于基座之上的解剖学心脏标本，旁边是 人体解剖工作室 字标",
   },
   brand: { tagline: "像艺术家一样学解剖", home: "人体解剖工作室 首页" },
@@ -24,9 +24,10 @@ export const ui: UiDictionary = {
     section: "剖面", layers: "分层", compare: "对比", reset: "重置",
   },
   viewer: {
+    loadError: "模型加载失败，请检查网络后刷新页面。",
     title: "{organ}互动查看器",
-    canvas: "可交互的 三维解剖模型。拖动旋转，滚动缩放，点击圆点可阅读该结构的说明。",
-    tip: "提示", tipDrag: "拖动以旋转", tipScroll: "滚动以缩放",
+    canvas: "可交互的 三维解剖模型。拖动旋转，双指捏合或滚轮缩放，点击圆点可阅读该结构的说明。",
+    tip: "提示", tipDrag: "拖动以旋转", tipScroll: "双指捏合或滚轮缩放",
     tipClick: "点击圆点了解更多",
     loading: "正在准备{organ}", autoRotate: "自动旋转",
     caption: "三维标本 · 点击圆点探索", structures: "本标本中的结构",
@@ -44,7 +45,7 @@ export const ui: UiDictionary = {
   cards: {
     resources: "{organ}学习资源",
     microscopic: "显微视图", compareOrgans: "器官对比", functionAnimation: "功能动画",
-    clinicalNotes: "临床要点", whereItWorks: "工作部位", commonConditions: "常见疾病",
+    clinicalNotes: "临床要点", whereItWorks: "解剖位置", commonConditions: "常见疾病",
     exploreTissue: "探索组织", openComparison: "打开对比", playAnimation: "播放动画",
     seeAll: "查看全部", seeSystem: "查看该系统",
     playAria: "播放{organ}的功能动画", systemAria: "查看{organ}在人体中的位置",
@@ -64,7 +65,7 @@ export const ui: UiDictionary = {
     quizB: "它完全独立运作",
     quizC: "它只在睡眠时活动",
     lessonBody:
-      "跟随高亮的结构，旋转标本，把形态与功能联系起来。这一段短暂的学习旨在建立稳固的心智模型。",
+      "跟随高亮的结构，旋转标本，把形态与功能联系起来。尝试说出每个结构的名称和作用。",
     systemIntro: "{location}。追踪{organ}如何与身体其余部分相连。",
     system: "系统", primaryRole: "主要作用", bloodSupply: "血液供应",
   },

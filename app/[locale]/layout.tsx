@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { getLocale, isLocale, localeCodes, locales } from "../i18n/config";
+import { defaultLocale, getLocale, isLocale, localeCodes, locales } from "../i18n/config";
 import { fontClassName } from "../i18n/fonts";
 import { getDictionary } from "../i18n/dictionaries";
 import "../globals.css";
@@ -34,13 +34,13 @@ export async function generateMetadata({
     metadataBase: new URL(siteUrl),
     title: ui.meta.title,
     description: ui.meta.description,
-    applicationName: "Anatomy Atelier",
+    applicationName: locale === "zh" ? "人体解剖工作室" : "Anatomy Atelier",
     alternates: {
       canonical: `/${locale}`,
       // Lets search engines serve the right language and offer the rest.
       languages: {
         ...Object.fromEntries(locales.map((entry) => [entry.code, `/${entry.code}`])),
-        "x-default": "/en",
+        "x-default": `/${defaultLocale}`,
       },
     },
     icons: {
@@ -54,7 +54,7 @@ export async function generateMetadata({
     },
     openGraph: {
       type: "website",
-      siteName: "Anatomy Atelier",
+      siteName: locale === "zh" ? "人体解剖工作室" : "Anatomy Atelier",
       locale: config.intl,
       alternateLocale: locales.filter((entry) => entry.code !== locale).map((entry) => entry.intl),
       title: ui.meta.ogTitle,
@@ -81,7 +81,7 @@ export default async function LocaleLayout({
   const config = getLocale(locale);
 
   return (
-    <html lang={config.code} dir={config.dir}>
+    <html lang={config.code === "zh" ? "zh-CN" : config.code} dir={config.dir}>
       <body className={fontClassName(config.script)}>{children}</body>
     </html>
   );

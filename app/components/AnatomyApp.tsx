@@ -93,6 +93,11 @@ function Measure({ children }: { children: string }) {
  * click anywhere on the control opens the picker, while the visible row
  * underneath stays fully styleable.
  */
+const chineseLanguages: Record<string, string> = {
+  en: "英语", es: "西班牙语", hi: "印地语", zh: "简体中文", ar: "阿拉伯语", pt: "葡萄牙语",
+  fr: "法语", de: "德语", ja: "日语", ru: "俄语", id: "印度尼西亚语", ko: "韩语",
+};
+
 function LanguageSwitcher({ locale, t }: { locale: LocaleConfig; t: UiDictionary }) {
   return (
     <div className="language-switcher" title={t.language.label}>
@@ -108,13 +113,20 @@ function LanguageSwitcher({ locale, t }: { locale: LocaleConfig; t: UiDictionary
       >
         {locales.map((entry) => (
           <option key={entry.code} value={entry.code} lang={locale.code === "zh" ? "zh-CN" : entry.code}>
-            {locale.code === "zh" ? new Intl.DisplayNames("zh-CN", {type:"language"}).of(entry.code) : entry.nativeName}
+            {locale.code === "zh" ? chineseLanguages[entry.code] ?? entry.nativeName : entry.nativeName}
           </option>
         ))}
       </select>
     </div>
   );
 }
+
+// Keep the interactive comparison in sync with each organ's illustrated card.
+const comparisonTarget: Record<OrganId, OrganId> = {
+  heart: "brain", brain: "eyeball", lungs: "heart",
+  liver: "intestine", kidneys: "liver", eyeball: "brain",
+  intestine: "liver", pancreas: "liver", skin: "intestine",
+};
 
 export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dictionary: Dictionary }) {
   const t = dictionary.ui;
@@ -131,7 +143,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const contentRef = useRef<HTMLDivElement>(null);
   const prefetched = useRef(new Set<OrganId>());
   const organ = organById[organId];
-  const reference = organById[organId === "heart" ? "brain" : "heart"];
+  const reference = organById[comparisonTarget[organId]];
   const filteredOrgans = useMemo(
     () =>
       organs.filter((item) =>
@@ -164,6 +176,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   // Warms the model in the HTTP cache while the pointer is still travelling,
   // so the switch usually renders without a visible loading pass.
   const prefetchOrgan = (id: OrganId) => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     if (id === organId || prefetched.current.has(id)) return;
     prefetched.current.add(id);
     void fetch(organById[id].model, { priority: "low" } as RequestInit).catch(() => {});
@@ -173,7 +186,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     <main className="app-shell">
       <header className="topbar">
         <button className="brand" type="button" onClick={() => selectOrgan("heart")} aria-label={t.brand.home}>
-          <strong>人体解剖工作室<sup>✦</sup></strong>
+          <strong>{locale.code === "zh" ? "人体解剖工作室" : "Anatomy Atelier"}<sup>✦</sup></strong>
           <em>{t.brand.tagline}</em>
         </button>
         <nav className="main-nav" aria-label={locale.code === "zh" ? "主导航" : "Primary navigation"}>
@@ -226,7 +239,8 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           </blockquote>
         </aside>
 
-        <OrganViewer chinese={locale.code === "zh"}
+        <OrganViewer
+          chinese={locale.code === "zh"}
           organ={organ}
           t={t}
           autoRotate={autoRotate}

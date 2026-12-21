@@ -18,7 +18,8 @@ import type { Hotspot, Organ } from "../i18n/merge";
 import { format, type UiDictionary } from "../i18n/types";
 import type { AnatomyViewer } from "../lib/three/viewer";
 
-type Props = { chinese: boolean;
+type Props = {
+  chinese: boolean;
   organ: Organ;
   t: UiDictionary;
   autoRotate: boolean;
@@ -292,7 +293,7 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
   ];
 
   return (
-    <section className="viewer-shell" aria-label={format(t.viewer.title, { organ: organ.name })}>
+    <section data-model={organ.model} data-state={loading ? "loading" : progress === 1 ? "ready" : "failed"} className="viewer-shell" aria-label={format(t.viewer.title, { organ: organ.name })}>
       <div className="viewer-glow" style={{ "--organ-accent": organ.accent } as React.CSSProperties} />
       <div ref={mountRef} className="three-mount" />
 
@@ -352,7 +353,7 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
 
       {authoring && (
         <div className="authoring-panel">
-          <span><Crosshair size={13} /> authoring</span>
+          <span><Crosshair size={13} /> {chinese ? "标注编辑" : "authoring"}</span>
           {authorPoint ? (
             <>
               <code>{`{ id: "", ta: "", position: [${authorPoint.x}, ${authorPoint.y}, ${authorPoint.z}], color: "#ee7c6a" },`}</code>
@@ -364,15 +365,16 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
                     .then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1200); });
                 }}
               >
-                {copied ? "copied" : "copy"}
+                {chinese ? (copied ? "已复制" : "复制") : (copied ? "copied" : "copy")}
               </button>
             </>
           ) : (
-            <code>click the model to sample a point</code>
+            <code>{chinese ? "点击模型选取标注位置" : "click the model to sample a point"}</code>
           )}
         </div>
       )}
 
+      {!loading && progress === 0 && <div className="model-loader" role="alert">{t.viewer.loadError ?? "Model unavailable. Please reload."}</div>}
       {loading && slowLoad && (
         <div className="model-loader" role="status" aria-live="polite">
           <div className="loader-orbit"><Maximize2 size={20} /></div>
