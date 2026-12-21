@@ -128,6 +128,18 @@ const comparisonTarget: Record<OrganId, OrganId> = {
   intestine: "liver", pancreas: "liver", skin: "intestine",
 };
 
+const surfaceRegions: Record<OrganId, string[]> = {
+  heart: ["left-ventricle", "right-ventricle"],
+  brain: ["frontal", "temporal", "cerebellum"],
+  lungs: ["trachea", "right-lung", "left-lung"],
+  liver: ["right-lobe", "left-lobe"],
+  kidneys: ["ureter"],
+  eyeball: ["cornea"],
+  intestine: ["colon"],
+  pancreas: ["head", "body", "tail"],
+  skin: ["epidermis", "dermis", "hypodermis", "follicle"],
+};
+
 export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dictionary: Dictionary }) {
   const t = dictionary.ui;
   const organs = useMemo(() => buildOrgans(dictionary.organs), [dictionary.organs]);
@@ -143,6 +155,13 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const contentRef = useRef<HTMLDivElement>(null);
   const prefetched = useRef(new Set<OrganId>());
   const organ = organById[organId];
+  // The renderer snaps every anchor to a surface. Keep internal or uncertain
+  // structures in the lesson instead of presenting a guessed location.
+  const specimen = useMemo(() => {
+    if (locale.code !== "zh") return organ;
+    const visible = surfaceRegions[organ.id];
+    return { ...organ, hotspots: organ.hotspots.filter(point => visible.includes(point.id)) };
+  }, [organ, locale.code]);
   const reference = organById[comparisonTarget[organId]];
   const filteredOrgans = useMemo(
     () =>
@@ -241,7 +260,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
         <OrganViewer
           chinese={locale.code === "zh"}
-          organ={organ}
+          organ={specimen}
           t={t}
           autoRotate={autoRotate}
           onAutoRotate={setAutoRotate}
@@ -259,6 +278,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
               <OrganArt organ={organ} asset="organ" alt="" size={92} />
             </span>
           </div>
+          {locale.code === "zh" && <p className="region-note">圆点仅示意大致区域。打开“结构讲解”可复习全部 {organ.hotspots.length} 个结构。</p>}
           <p className="description" data-reveal>{organ.description}</p>
           <div className="rule" />
           <h2 data-reveal>{t.info.keyFacts}</h2>
@@ -275,7 +295,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <button className="lesson-button" data-reveal onClick={() => setModal("lesson")}>{t.info.viewLesson} <ArrowRight size={16} /></button>
           <div className="action-grid" data-reveal>
             <button onClick={() => setModal("animation")}><Play size={15} /> {t.info.animate}</button>
-            <button onClick={() => { setQuizActive(true); setModal(null); }}><CircleHelp size={15} /> {t.info.quiz}</button>
+            <button onClick={() => { if (specimen.hotspots.length < 2) setModal("quiz"); else { setQuizActive(true); setModal(null); } }}><CircleHelp size={15} /> {t.info.quiz}</button>
             <button onClick={() => setCompare(!compare)} className={compare ? "active" : ""}><Share2 size={15} /> {t.info.compare}</button>
           </div>
         </aside>
@@ -324,7 +344,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <article>
           <header><div><em>{t.cards.clinicalNotes}</em><h3>{t.cards.commonConditions}</h3></div><FileText size={17} /></header>
           <ul>{organ.conditions.map((condition) => <li key={condition}>{condition}</li>)}</ul>
-          <button onClick={() => setModal("lesson")}>{t.cards.seeAll} <ArrowRight size={14} /></button>
+          <button onClick={() => setModal("lesson")}>{locale.code === "zh" ? "复习相关结构" : t.cards.seeAll} <ArrowRight size={14} /></button>
         </article>
         <article className="system-card">
           <header><div><em>{t.cards.whereItWorks}</em><h3>{organ.system}</h3></div><BrainCircuit size={17} /></header>
@@ -340,7 +360,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         </article>
       </section>
 
-      {modal && <LearningModal type={modal} organ={organ} t={t} onClose={() => setModal(null)} />}
+      {modal && <LearningModal chinese={locale.code === "zh"} type={modal} organ={organ} t={t} onClose={() => setModal(null)} />}
       {mobileLibrary && <button className="drawer-backdrop" aria-label={t.library.close} onClick={() => setMobileLibrary(false)} />}
     </main>
   );
@@ -354,11 +374,13 @@ const MODAL_ICON: Record<Exclude<Modal, null>, string> = {
 };
 
 function LearningModal({
+  chinese,
   type,
   organ,
   t,
   onClose,
 }: {
+  chinese: boolean;
   type: Exclude<Modal, null>;
   organ: Organ;
   t: UiDictionary;
@@ -386,7 +408,7 @@ function LearningModal({
         <span className="modal-icon">{MODAL_ICON[type]}</span>
         <em>{t.modal.guided}</em>
         <h2 id="modal-title">{title}</h2>
-        {type === "quiz" ? (
+        {type === "quiz" && chinese ? <ReviewQuiz organ={organ} /> : type === "quiz" ? (
           <div className="quiz-options">
             <p>{format(t.modal.quizPrompt, vars)}</p>
             <button onClick={onClose}>{t.modal.quizA}</button>
@@ -411,6 +433,15 @@ function LearningModal({
         ) : (
           <>
             <p>{t.modal.lessonBody}</p>
+            {chinese && type === "lesson" && (
+              <dl className="structure-guide">
+                {organ.hotspots.map(point => (
+                  <div key={point.id}>
+                    <dt>{point.label}</dt><dd>{point.detail}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             <div className={`modal-demo ${type === "animation" ? "moving" : ""}`}><OrganArt organ={organ} asset="organ" alt="" /></div>
             <button className="lesson-button" onClick={onClose}>{t.modal.continueExploring} <ArrowRight size={16} /></button>
           </>
@@ -418,4 +449,32 @@ function LearningModal({
       </section>
     </div>
   );
+}
+
+function ReviewQuiz({ organ }: { organ: Organ }) {
+  const [index, setIndex] = useState(0);
+  const [choice, setChoice] = useState("");
+  const [score, setScore] = useState(0);
+  const points = organ.hotspots;
+  const target = points[(index + 1) % points.length];
+  if (index === points.length) return (
+    <div className="quiz-options">
+      <p role="status">答对 {score} / {points.length} 题</p>
+      <button onClick={() => { setScore(0); setIndex(0); }}>再试一次</button>
+    </div>
+  );
+  return <div className="quiz-options">
+    <p>第 {index + 1} / {points.length} 题 · 根据描述选择结构</p>
+    <strong>{target.detail}</strong>
+    {points.map(point => <button key={point.id} disabled={!!choice} onClick={() => {
+      setChoice(point.id);
+      if (point.id === target.id) setScore(n => n + 1);
+    }}>{point.label}</button>)}
+    {choice && <>
+      <p role="status">{choice === target.id ? "正确" : "正确答案是" } · {target.label}</p>
+      <button onClick={() => { setChoice(""); setIndex(n => n + 1); }}>
+        {index === points.length - 1 ? "查看成绩" : "下一题"}
+      </button>
+    </>}
+  </div>;
 }

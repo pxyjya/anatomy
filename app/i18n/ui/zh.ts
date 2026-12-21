@@ -4,7 +4,7 @@ export const ui: UiDictionary = {
   meta: {
     title: "人体解剖工作室 — 像艺术家一样学解剖",
     description:
-      "在互动解剖工作室中探索 三维器官——心脏、脑、肺、肝、肾、眼、肠、胰腺与皮肤。",
+      "在互动解剖工作室中探索三维器官——心脏、脑、肺、肝、肾、眼、肠、胰腺与皮肤。",
     ogTitle: "人体解剖工作室 — 像艺术家一样学解剖",
     ogDescription: "通过互动式三维模型学习人体解剖学。",
     imageAlt: "一颗悬浮于基座之上的解剖学心脏标本，旁边是 人体解剖工作室 字标",
@@ -26,16 +26,16 @@ export const ui: UiDictionary = {
   viewer: {
     loadError: "模型加载失败，请检查网络后刷新页面。",
     title: "{organ}互动查看器",
-    canvas: "可交互的 三维解剖模型。拖动旋转，双指捏合或滚轮缩放，点击圆点可阅读该结构的说明。",
+    canvas: "可交互的三维解剖模型。拖动旋转，双指捏合或滚轮缩放，点击圆点可阅读该结构的说明。",
     tip: "提示", tipDrag: "拖动以旋转", tipScroll: "双指捏合或滚轮缩放",
-    tipClick: "点击圆点了解更多",
+    tipClick: "圆点表示大致区域",
     loading: "正在准备{organ}", autoRotate: "自动旋转",
-    caption: "三维标本 · 点击圆点探索", structures: "本标本中的结构",
+    caption: "三维标本 · 区域示意", structures: "本标本中的结构",
   },
   info: {
-    kicker: "{organ}", keyFacts: "关键数据", size: "大小", weight: "重量", daily: "每日",
+    kicker: "{organ}", keyFacts: "成人解剖概要（数值为参考）", size: "大小", weight: "参考重量", daily: "要点",
     location: "位置", bloodSupply: "血液供应", function: "功能",
-    medical: "医学意义", didYouKnow: "你知道吗", viewLesson: "查看课程",
+    medical: "医学意义", didYouKnow: "你知道吗", viewLesson: "查看结构讲解",
     animate: "动画", quiz: "测验", compare: "对比",
   },
   compare: {
@@ -45,7 +45,7 @@ export const ui: UiDictionary = {
   cards: {
     resources: "{organ}学习资源",
     microscopic: "显微视图", compareOrgans: "器官对比", functionAnimation: "功能动画",
-    clinicalNotes: "临床要点", whereItWorks: "解剖位置", commonConditions: "常见疾病",
+    clinicalNotes: "临床要点", whereItWorks: "解剖位置", commonConditions: "相关疾病与临床问题",
     exploreTissue: "探索组织", openComparison: "打开对比", playAnimation: "播放动画",
     seeAll: "查看全部", seeSystem: "查看该系统",
     playAria: "播放{organ}的功能动画", systemAria: "查看{organ}在人体中的位置",
@@ -65,7 +65,7 @@ export const ui: UiDictionary = {
     quizB: "它完全独立运作",
     quizC: "它只在睡眠时活动",
     lessonBody:
-      "跟随高亮的结构，旋转标本，把形态与功能联系起来。尝试说出每个结构的名称和作用。",
+      "结合模型复习结构与功能。圆点仅作区域示意，内部结构请结合教材的切面图学习。",
     systemIntro: "{location}。追踪{organ}如何与身体其余部分相连。",
     system: "系统", primaryRole: "主要作用", bloodSupply: "血液供应",
   },

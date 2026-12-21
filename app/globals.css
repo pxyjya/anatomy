@@ -866,3 +866,9 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
   }
   .brand strong { font-size: 16px; }
 }
+
+.region-note { margin: 12px 0; padding: 9px 12px; background: #f4ece0; color: #624839; font-size: 13px; line-height: 1.6; border-radius: 10px; }
+.structure-guide { text-align: start; margin: 16px 0; }
+.structure-guide > div { border-top: 1px solid var(--line); padding: 10px 0; }
+.structure-guide dt { font-weight: 600; color: #89412e; }
+.structure-guide dd { margin: 3px 0 0; line-height: 1.6; }
