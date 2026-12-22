@@ -128,15 +128,27 @@ const comparisonTarget: Record<OrganId, OrganId> = {
 };
 
 const surfaceRegions: Record<OrganId, string[]> = {
-  heart: ["left-ventricle", "right-ventricle"],
-  brain: ["frontal", "temporal", "cerebellum"],
+  heart: ["aorta", "left-ventricle", "right-ventricle"],
+  brain: ["frontal", "parietal", "temporal", "cerebellum"],
   lungs: ["trachea", "right-lung", "left-lung"],
   liver: ["right-lobe", "left-lobe"],
   kidneys: ["ureter"],
-  eyeball: ["cornea"],
+  eyeball: ["cornea", "optic"],
   intestine: ["colon"],
   pancreas: ["head", "body", "tail"],
   skin: ["epidermis", "dermis", "hypodermis", "follicle"],
+};
+
+// Sampled on the fitted GLBs in pivot space, before the viewer lifts the dots.
+// Recheck these positions if the corresponding model assets change.
+const surfacePositions: Partial<Record<OrganId, Record<string, [number, number, number]>>> = {
+  heart: {
+    aorta: [0.278, 1.252, 0.307],
+    "right-ventricle": [-0.234, -0.482, 1.112],
+    "left-ventricle": [0.787, -0.787, 0.608],
+  },
+  brain: { parietal: [0.8, 1.11, 0.706], cerebellum: [1.163, -1.053, 0.802] },
+  eyeball: { optic: [1.47, -0.175, -0.561] },
 };
 
 export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dictionary: Dictionary }) {
@@ -146,6 +158,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const [organId, setOrganId] = useState<OrganId>("heart");
   const [autoRotate, setAutoRotate] = useState(true);
+  const [partner, setPartner] = useState<OrganId | null>(null);
   const [compare, setCompare] = useState(false);
   const chinese = locale.code === "zh";
   const [modal, setModal] = useState<Modal>(null);
@@ -160,9 +173,14 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const specimen = useMemo(() => {
     if (locale.code !== "zh") return organ;
     const visible = surfaceRegions[organ.id];
-    return { ...organ, hotspots: organ.hotspots.filter(point => visible.includes(point.id)) };
+    const positions = surfacePositions[organ.id];
+    const hotspots = organ.hotspots.filter(point => visible.includes(point.id)).map(point => {
+      const position = positions?.[point.id];
+      return position ? { ...point, position } : point;
+    });
+    return { ...organ, hotspots };
   }, [organ, locale.code]);
-  const reference = organById[comparisonTarget[organId]];
+  const reference = organById[chinese && partner && partner !== organId ? partner : comparisonTarget[organId]];
   const reveal = (selector: string) => {
     document.querySelector(selector)?.scrollIntoView({ block: "center" });
   };
@@ -212,6 +230,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         image.src = `/anatomy/${id}/${asset}.webp`;
       });
     }
+    if (id !== organId) setPartner(null);
     setOrganId(id);
     setMobileLibrary(false);
     setCompare(false);
@@ -311,7 +330,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
               <OrganArt organ={organ} asset="organ" alt="" size={92} />
             </span>
           </div>
-          {locale.code === "zh" && <p className="region-note">模型上有 {specimen.hotspots.length} 个区域标记。点“结构”查看全部 {organ.hotspots.length} 项讲解，圆点只表示大致位置。</p>}
+          {locale.code === "zh" && <p className="region-note">模型上有 {specimen.hotspots.length} 个区域标记。点“结构”查看全部 {organ.hotspots.length} 项讲解，圆点只表示大致位置，可转动模型查看背面。</p>}
           <p className="description" data-reveal>{organ.description}</p>
           <div className="rule" />
           <h2 data-reveal>{t.info.keyFacts}</h2>
@@ -338,6 +357,12 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <section className="study-compare" aria-label={t.compare.title}>
           <header>
             <strong>{t.compare.title}</strong>
+            <label>对比对象
+              <select value={reference.id} onChange={event => setPartner(event.target.value as OrganId)}>
+                {organs.filter(item => item.id !== organId).map(item =>
+                  <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>
             <button onClick={() => setCompare(false)} aria-label={t.compare.close}><X size={20} /></button>
           </header>
           <table>
@@ -376,7 +401,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <article>
           <header><div><em>{t.cards.compareOrgans}</em><h3>{organ.comparison}</h3></div><Share2 size={17} /></header>
           <div className="comparison-visual organ-card-image"><OrganArt organ={organ} asset="compare" alt="" /></div>
-          <button onClick={() => setCompare(true)}>{t.cards.openComparison} <ArrowRight size={14} /></button>
+          <button onClick={() => { setPartner(null); setCompare(true); }}>{t.cards.openComparison} <ArrowRight size={14} /></button>
         </article>
         <article>
           <header><div><em>{t.cards.functionAnimation}</em><h3>{organ.function}</h3></div><Play size={17} /></header>
