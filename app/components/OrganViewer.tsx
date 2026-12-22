@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
+  BookOpen,
+  MapPin,
+  CircleHelp,
   Box,
   CircleDashed,
   Layers3,
@@ -27,6 +30,8 @@ type Props = {
   compare: boolean;
   onCompare: () => void;
   quizActive: boolean;
+  onLesson: () => void;
+  onQuizStart: () => void;
   onQuizExit: () => void;
 };
 
@@ -163,7 +168,7 @@ function useAuthoringFlag() {
   );
 }
 
-export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compare, onCompare, quizActive, onQuizExit }: Props) {
+export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compare, onCompare, quizActive, onLesson, onQuizStart, onQuizExit }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<AnatomyViewer | null>(null);
   const organRef = useRef(organ);
@@ -174,6 +179,7 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
   const [progress, setProgress] = useState(0);
   const [slowLoad, setSlowLoad] = useState(false);
   const [mode, setMode] = useState<DisplayMode>("surface");
+  const [markers, setMarkers] = useState(true);
   const [isolated, setIsolated] = useState(false);
 
   // Opt-in coordinate probe for placing hotspots — not a user-facing feature.
@@ -262,7 +268,11 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
   // A spinning specimen makes "click the mitral valve" a game of chance, so the
   // quiz holds the model still and restores the user's setting on exit.
   useEffect(() => viewerRef.current?.setAutoRotate(autoRotate && !quizActive), [autoRotate, quizActive]);
-  useEffect(() => viewerRef.current?.setQuizMode(quizActive), [quizActive]);
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    viewer?.setQuizMode(quizActive);
+    if (chinese) viewer?.showMarkers(quizActive || markers);
+  }, [chinese, markers, quizActive]);
   useEffect(() => viewerRef.current?.setAuthoring(authoring), [authoring]);
 
 
@@ -273,6 +283,9 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
   }, []);
 
   const handleTool = (tool: string) => {
+    if (tool === "lesson") return onLesson();
+    if (tool === "quiz") return quizActive ? onQuizExit() : onQuizStart();
+    if (tool === "markers") return setMarkers(value => !value);
     const viewer = viewerRef.current;
     if (!viewer) return;
     if (tool === "rotate") onAutoRotate(!autoRotate);
@@ -282,29 +295,37 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
     if (tool === "compare") onCompare();
     if (tool === "reset") {
       viewer.reset();
+      setMarkers(true);
+      if (quizActive) onQuizExit();
       if (compare) onCompare();
     }
   };
 
   const pressed: Record<string, boolean | undefined> = {
     rotate: autoRotate && !quizActive, isolate: isolated, section: mode === "section",
-    layers: mode === "layers", compare,
+    layers: mode === "layers", compare, markers: markers || quizActive, quiz: quizActive,
   };
   const hints: Record<string, string> = {
     rotate: autoRotate ? "暂停自动旋转" : "开启自动旋转",
     zoom: "放大模型，双指捏合可缩小",
-    isolate: "淡化或恢复底座",
-    section: "裁切模型外表，无法展示真实内部结构",
-    layers: "切换线框视图",
+    markers: markers || quizActive ? "隐藏模型上的圆点" : "显示模型上的圆点",
+    lesson: "查看" + organ.name + "的结构与功能",
+    quiz: quizActive ? "退出测验" : organ.hotspots.length < 2 ? "开始文字选择题" : "在模型上辨认结构",
     compare: "对比器官",
-    reset: "恢复视角和底座，关闭裁切、线框与对比",
+    reset: "恢复视角和标注，退出测验与对比",
   };
   const tools = [
     { id: "rotate", label: t.tools.rotate, icon: RotateCcw },
     { id: "zoom", label: t.tools.zoom, icon: Search },
-    { id: "isolate", label: t.tools.isolate, icon: CircleDashed },
-    { id: "section", label: t.tools.section, icon: ScanLine },
-    { id: "layers", label: t.tools.layers, icon: Layers3 },
+    ...(chinese ? [
+      { id: "markers", label: "标注", icon: MapPin },
+      { id: "lesson", label: "结构", icon: BookOpen },
+      { id: "quiz", label: quizActive ? "退出" : t.info.quiz, icon: CircleHelp },
+    ] : [
+      { id: "isolate", label: t.tools.isolate, icon: CircleDashed },
+      { id: "section", label: t.tools.section, icon: ScanLine },
+      { id: "layers", label: t.tools.layers, icon: Layers3 },
+    ]),
     { id: "compare", label: t.tools.compare, icon: Box },
     { id: "reset", label: t.tools.reset, icon: RotateCcw },
   ];
@@ -321,8 +342,9 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
             type="button"
             className={`tool-button ${pressed[id] ? "active" : ""}`}
             onClick={() => handleTool(id)}
-            disabled={(loading && (id === "section" || id === "layers")) ||
-              (quizActive && (id === "rotate" || id === "section" || id === "layers"))}
+            disabled={((loading || progress !== 1) && ["markers", "section", "layers", "zoom", "rotate"].includes(id)) ||
+              (id === "quiz" && organ.hotspots.length >= 2 && (loading || progress !== 1)) ||
+              (quizActive && ["rotate", "section", "layers", "markers", "lesson", "compare"].includes(id))}
             aria-pressed={pressed[id]}
             title={chinese ? hints[id] : label}
             aria-label={chinese ? label + "，" + hints[id] : label}
@@ -333,13 +355,10 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
         ))}
       </div>
 
-      {chinese && mode === "section" && (
-        <div className="cut-notice" role="status">仅裁切模型外表，不能用作解剖切面图</div>
-      )}
       {!quizActive && mode !== "section" && (
       <aside className="tip-note" aria-label={t.viewer.tip}>
         <span><Sparkles size={15} /> {t.viewer.tip}</span>
-        <p>{t.viewer.tipDrag}<br />{t.viewer.tipScroll}<br />{t.viewer.tipClick}</p>
+        <p>{t.viewer.tipDrag}<br />{t.viewer.tipScroll}<br />{chinese && !markers ? "点“标注”显示圆点" : t.viewer.tipClick}</p>
       </aside>
       )}
 

@@ -517,6 +517,16 @@ export class AnatomyViewer {
     return point ? point.y / this.height : null;
   }
 
+  showMarkers(visible: boolean) {
+    if (!visible) {
+      this.select(null);
+      this.hoveredId = null;
+      this.renderer.domElement.style.cursor = this.authoring ? "crosshair" : "";
+    }
+    this.hotspots.setVisible(visible);
+    this.dirty = true;
+  }
+
   setQuizMode(enabled: boolean) {
     this.quizMode = enabled;
     if (enabled) this.restoreDisplay();

@@ -179,6 +179,17 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     );
   }, [organId]);
 
+  const startQuiz = () => {
+    setCompare(false);
+    if (specimen.hotspots.length < 2) {
+      setModal("quiz");
+      return;
+    }
+    setModal(null);
+    setQuizActive(true);
+    document.querySelector(".viewer-shell")?.scrollIntoView({ block: "center" });
+  };
+
   const selectOrgan = (id: OrganId) => {
     if (organById[id].illustrated) {
       ["organ", "microscopic", "compare", "location"].forEach((asset) => {
@@ -267,6 +278,8 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           compare={compare}
           onCompare={() => setCompare(!compare)}
           quizActive={quizActive}
+          onLesson={() => { setCompare(false); setModal("lesson"); }}
+          onQuizStart={startQuiz}
           onQuizExit={() => setQuizActive(false)}
         />
 
@@ -295,13 +308,33 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <button className="lesson-button" data-reveal onClick={() => setModal("lesson")}>{t.info.viewLesson} <ArrowRight size={16} /></button>
           <div className="action-grid" data-reveal>
             <button onClick={() => setModal("animation")}><Play size={15} /> {t.info.animate}</button>
-            <button onClick={() => { if (specimen.hotspots.length < 2) setModal("quiz"); else { setQuizActive(true); setModal(null); } }}><CircleHelp size={15} /> {t.info.quiz}</button>
+            <button onClick={startQuiz}><CircleHelp size={15} /> {t.info.quiz}</button>
             <button onClick={() => setCompare(!compare)} className={compare ? "active" : ""}><Share2 size={15} /> {t.info.compare}</button>
           </div>
         </aside>
       </div>
 
-      {compare && (
+      {compare && locale.code === "zh" ? (
+        <section className="study-compare" aria-label={t.compare.title}>
+          <header>
+            <strong>{t.compare.title}</strong>
+            <button onClick={() => setCompare(false)} aria-label={t.compare.close}><X size={20} /></button>
+          </header>
+          <table>
+            <thead><tr><th scope="col">项目</th>{[organ, reference].map(item =>
+              <th key={item.id} scope="col">{item.name}</th>)}</tr></thead>
+            <tbody>
+              {([["系统", "system"], ["位置", "location"], ["功能", "function"], ["大小", "size"]] as const)
+                .map(([label, field]) => (
+                  <tr key={field}>
+                    <th scope="row">{label}</th>
+                    <td>{organ[field]}</td><td>{reference[field]}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </section>
+      ) : compare && (
         <section className="compare-strip" aria-label={t.compare.title}>
           <div className="compare-organ"><OrganArt organ={organ} asset="thumb" alt="" /><span>{t.compare.comparing}</span><strong>{organ.name}</strong><small>{organ.system}</small></div>
           <b>{t.compare.vs}</b>
