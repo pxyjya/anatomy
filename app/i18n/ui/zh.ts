@@ -17,11 +17,11 @@ export const ui: UiDictionary = {
   library: {
     title: "器官库", open: "打开器官库", close: "关闭器官库",
     saved: "已收藏的器官", viewAll: "查看全部器官",
-    quoteLine1: "学习", quoteLine2: "是一种好奇心。", quoteSign: "继续探索吧！",
+    quoteLine1: "学习", quoteLine2: "从好奇心开始。", quoteSign: "继续探索吧！",
   },
   tools: {
     label: "三维查看器工具", rotate: "旋转", zoom: "放大", isolate: "底座",
-    section: "剖面", layers: "线框", compare: "对比", reset: "重置",
+    section: "裁切", layers: "线框", compare: "对比", reset: "重置",
   },
   viewer: {
     loadError: "模型加载失败，请检查网络后刷新页面。",
@@ -40,7 +40,7 @@ export const ui: UiDictionary = {
   },
   compare: {
     title: "器官对比", comparing: "正在对比", reference: "参照",
-    primaryRole: "主要作用", scale: "尺度", vs: "对比", close: "关闭对比",
+    primaryRole: "主要作用", scale: "大小", vs: "对比", close: "关闭对比",
   },
   cards: {
     resources: "{organ}学习资源",
@@ -59,7 +59,7 @@ export const ui: UiDictionary = {
   modal: {
     guided: "引导式探索", close: "关闭", continueExploring: "继续探索",
     quizTitle: "{organ}快速测验", motionTitle: "运动中的{organ}",
-    bodyTitle: "人体中的{organ}", insideTitle: "{organ}内部",
+    bodyTitle: "人体中的{organ}", insideTitle: "{organ}结构讲解",
     quizPrompt: "以下哪种说法最能描述{organ}？",
     quizA: "它在维持身体运转中承担特定的专门作用",
     quizB: "它完全独立运作",

@@ -5,7 +5,9 @@ import type { Hotspot } from "../../i18n/merge";
 import { AnatomyAssetManager, type LoadedOrgan } from "./loaders";
 import { HotspotLayer } from "./hotspots";
 
+export type DisplayMode = "surface" | "section" | "layers";
 type ViewerCallbacks = {
+  onDisplay: (mode: DisplayMode, isolated: boolean) => void;
   onLoading: (loading: boolean, progress: number) => void;
   onSelect: (hotspot: Hotspot | null) => void;
   /** Quiz mode: every dot press is reported, with no selection toggling. */
@@ -44,7 +46,7 @@ export class AnatomyViewer {
   private clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
   /** Writes depth only — used to resolve a fading organ to one surface. */
   private depthMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true });
-  private crossSection = false;
+  private mode: DisplayMode = "surface";
   private isolated = false;
 
   private width = 1;
@@ -248,6 +250,7 @@ export class AnatomyViewer {
 
   async setOrgan(modelUrl: string, hotspots: Hotspot[], accent: string) {
     const request = ++this.loadRequest;
+    this.restoreDisplay();
     this.select(null);
     this.callbacks.onLoading(true, 0);
 
@@ -293,7 +296,7 @@ export class AnatomyViewer {
     // Anchor the dots while the organ is still invisible, then play the intro.
     this.hotspots.attach(organ.pivot, hotspots, organ.meshes);
     this.hotspots.setPixelSize(DOT_PIXELS, this.height, this.camera.getEffectiveFOV());
-    if (this.crossSection) this.applyClipping(true);
+
 
     const glow = this.scene.getObjectByName("organ-glow") as THREE.PointLight | undefined;
     glow?.color.set(accent);
@@ -516,6 +519,7 @@ export class AnatomyViewer {
 
   setQuizMode(enabled: boolean) {
     this.quizMode = enabled;
+    if (enabled) this.restoreDisplay();
     this.select(null);
     this.hotspots.clearFlash();
     this.dirty = true;
@@ -606,6 +610,9 @@ export class AnatomyViewer {
   }
 
   reset() {
+    this.restoreDisplay();
+    this.interactionUntil = performance.now() + 1000;
+    gsap.killTweensOf(this.camera.position);
     this.select(null);
     this.tween(this.camera.position, { ...HOME_CAMERA, duration: 0.8, ease: "power3.out" });
     this.tween(this.controls.target, { ...HOME_TARGET, duration: 0.8, ease: "power3.out" });
@@ -629,52 +636,46 @@ export class AnatomyViewer {
     const plinth = this.plinth.material as THREE.MeshStandardMaterial;
     plinth.transparent = true;
     this.tween(plinth, { opacity: this.isolated ? 0.15 : 1, duration: 0.45 });
-    this.tween(this.contactShadow.material, { opacity: this.isolated ? 0.08 : 0.55, duration: 0.45 });
-    return this.isolated;
+    this.tween(this.contactShadow.material, { opacity: this.isolated ? 0.08 : 0.62, duration: 0.45 });
+    this.callbacks.onDisplay(this.mode, this.isolated);
   }
 
-  toggleCrossSection() {
-    this.crossSection = !this.crossSection;
-    this.applyClipping(this.crossSection);
-    gsap.fromTo(
-      this.clipPlane,
-      { constant: -1.8 },
-      {
-        constant: this.crossSection ? 0 : -1.8,
-        duration: 0.85,
-        ease: "power2.inOut",
-        onUpdate: () => (this.dirty = true),
-      },
-    );
-    this.busy(0.95);
-    return this.crossSection;
+  private restoreDisplay() {
+    if (this.mode !== "surface") this.setDisplay("surface");
+    if (this.isolated) this.toggleIsolate();
   }
 
-  private applyClipping(enabled: boolean) {
-    if (!this.organ) return;
-    const planes = enabled ? [this.clipPlane] : null;
-    [...this.materials(this.organ), this.depthMaterial].forEach((material) => {
+  toggleDisplay(mode: Exclude<DisplayMode, "surface">) {
+    if (!this.organ || this.quizMode) return;
+    this.setDisplay(this.mode === mode ? "surface" : mode);
+  }
+
+  // Assign both effects together, including on cached organ materials.
+  private setDisplay(mode: DisplayMode) {
+    this.mode = mode;
+    this.select(null);
+    this.hoveredId = null;
+    const clipping = mode === "section";
+    this.hotspots.setVisible(!clipping);
+    gsap.killTweensOf(this.clipPlane);
+    const planes = clipping ? [this.clipPlane] : null;
+    const materials = this.organ ? this.materials(this.organ) : [];
+    for (const material of [...materials, this.depthMaterial]) {
       material.clippingPlanes = planes;
+      if (material instanceof THREE.MeshStandardMaterial) material.wireframe = mode === "layers";
       material.needsUpdate = true;
-    });
+    }
+    if (clipping) {
+      this.clipPlane.constant = 2.5;
+      this.tween(this.clipPlane, { constant: 0, duration: 0.65, ease: "power2.inOut" });
+    }
     this.dirty = true;
-  }
-
-  toggleLayers() {
-    if (!this.organ) return false;
-    let enabled = false;
-    this.materials(this.organ).forEach((material) => {
-      if (material instanceof THREE.MeshStandardMaterial) {
-        material.wireframe = !material.wireframe;
-        enabled = material.wireframe;
-      }
-    });
-    this.dirty = true;
-    return enabled;
+    this.callbacks.onDisplay(mode, this.isolated);
   }
 
   dispose() {
     this.disposed = true;
+    gsap.killTweensOf(this.clipPlane);
     this.loadRequest += 1;
     cancelAnimationFrame(this.frame);
     gsap.killTweensOf(this.camera.position);

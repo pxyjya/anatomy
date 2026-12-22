@@ -278,7 +278,12 @@ export class HotspotLayer {
   }
 
   /** Screen-space picking: six projections, no mesh raycast. */
+  setVisible(visible: boolean) {
+    this.group.visible = visible;
+  }
+
   pick(x: number, y: number, camera: THREE.Camera, width: number, height: number, radius = 24) {
+    if (!this.group.visible) return null;
     let best: Marker | null = null;
     let bestDistance = radius;
     for (const marker of this.markers) {

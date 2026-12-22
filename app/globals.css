@@ -881,3 +881,19 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .structure-guide > div { border-top: 1px solid var(--line); padding: 10px 0; }
 .structure-guide dt { font-weight: 600; color: #89412e; }
 .structure-guide dd { margin: 3px 0 0; line-height: 1.6; }
+
+.tool-button:disabled { opacity: .45; cursor: default; }
+.cut-notice {
+  position: absolute;
+  inset: 10px 12px auto;
+  margin: auto;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  background: #fff7ebf5;
+  border: 1px solid #e9d7bb;
+  color: #70432d;
+  border-radius: 12px;
+  font: 500 12px/1.4 system-ui, sans-serif;
+  pointer-events: none;
+}

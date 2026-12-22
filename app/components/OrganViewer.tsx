@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import type { Hotspot, Organ } from "../i18n/merge";
 import { format, type UiDictionary } from "../i18n/types";
-import type { AnatomyViewer } from "../lib/three/viewer";
+import type { AnatomyViewer, DisplayMode } from "../lib/three/viewer";
 
 type Props = {
   chinese: boolean;
@@ -173,7 +173,8 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
   const [slowLoad, setSlowLoad] = useState(false);
-  const [activeTool, setActiveTool] = useState<string | null>(null);
+  const [mode, setMode] = useState<DisplayMode>("surface");
+  const [isolated, setIsolated] = useState(false);
 
   // Opt-in coordinate probe for placing hotspots — not a user-facing feature.
   const authoring = useAuthoringFlag();
@@ -221,6 +222,10 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
       if (cancelled || !mountRef.current) return;
       viewer = new Viewer(mountRef.current, {
         onSelect: setSelected,
+        onDisplay: (nextMode, dimmed) => {
+          setMode(nextMode);
+          setIsolated(dimmed);
+        },
         onLoading: (isLoading, value) => {
           setLoading(isLoading);
           setProgress(value);
@@ -272,24 +277,27 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
     if (!viewer) return;
     if (tool === "rotate") onAutoRotate(!autoRotate);
     if (tool === "zoom") viewer.zoom(-1);
-    if (tool === "isolate") setActiveTool(viewer.toggleIsolate() ? tool : null);
-    if (tool === "section") setActiveTool(viewer.toggleCrossSection() ? tool : null);
-    if (tool === "layers") setActiveTool(viewer.toggleLayers() ? tool : null);
+    if (tool === "isolate") viewer.toggleIsolate();
+    if (tool === "section" || tool === "layers") viewer.toggleDisplay(tool);
     if (tool === "compare") onCompare();
     if (tool === "reset") {
       viewer.reset();
-      setActiveTool(null);
+      if (compare) onCompare();
     }
   };
 
+  const pressed: Record<string, boolean | undefined> = {
+    rotate: autoRotate && !quizActive, isolate: isolated, section: mode === "section",
+    layers: mode === "layers", compare,
+  };
   const hints: Record<string, string> = {
     rotate: autoRotate ? "暂停自动旋转" : "开启自动旋转",
     zoom: "放大模型，双指捏合可缩小",
     isolate: "淡化或恢复底座",
-    section: "切换剖面视图",
+    section: "裁切模型外表，无法展示真实内部结构",
     layers: "切换线框视图",
     compare: "对比器官",
-    reset: "恢复初始视角",
+    reset: "恢复视角和底座，关闭裁切、线框与对比",
   };
   const tools = [
     { id: "rotate", label: t.tools.rotate, icon: RotateCcw },
@@ -311,9 +319,11 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
           <button
             key={id}
             type="button"
-            className={`tool-button ${(activeTool === id || (id === "compare" && compare)) ? "active" : ""}`}
+            className={`tool-button ${pressed[id] ? "active" : ""}`}
             onClick={() => handleTool(id)}
-            aria-pressed={id === "rotate" ? autoRotate : id === "zoom" || id === "reset" ? undefined : activeTool === id || (id === "compare" && compare)}
+            disabled={(loading && (id === "section" || id === "layers")) ||
+              (quizActive && (id === "rotate" || id === "section" || id === "layers"))}
+            aria-pressed={pressed[id]}
             title={chinese ? hints[id] : label}
             aria-label={chinese ? label + "，" + hints[id] : label}
           >
@@ -323,7 +333,10 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
         ))}
       </div>
 
-      {!quizActive && (
+      {chinese && mode === "section" && (
+        <div className="cut-notice" role="status">仅裁切模型外表，不能用作解剖切面图</div>
+      )}
+      {!quizActive && mode !== "section" && (
       <aside className="tip-note" aria-label={t.viewer.tip}>
         <span><Sparkles size={15} /> {t.viewer.tip}</span>
         <p>{t.viewer.tipDrag}<br />{t.viewer.tipScroll}<br />{t.viewer.tipClick}</p>
