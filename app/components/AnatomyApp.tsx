@@ -162,6 +162,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const [compare, setCompare] = useState(false);
   const chinese = locale.code === "zh";
   const [modal, setModal] = useState<Modal>(null);
+  const [lessonTerm, setLessonTerm] = useState("");
   const [query, setQuery] = useState("");
   const [mobileLibrary, setMobileLibrary] = useState(false);
   const [quizActive, setQuizActive] = useState(false);
@@ -196,13 +197,12 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     }
   };
 
-  const filteredOrgans = useMemo(
-    () =>
-      organs.filter((item) =>
-        `${item.name} ${item.system} ${item.hotspots.map(point => point.label).join(" ")}`.toLocaleLowerCase(locale.code).includes(query.toLocaleLowerCase(locale.code)),
-      ),
-    [organs, query, locale.code],
-  );
+  const term = query.trim().toLocaleLowerCase(locale.code);
+  const filteredOrgans = useMemo(() => organs.flatMap(item => {
+    const direct = [item.name, item.system].some(value => value.toLocaleLowerCase(locale.code).includes(term));
+    const matches = direct ? [] : item.hotspots.filter(point => point.label.toLocaleLowerCase(locale.code).includes(term));
+    return direct || matches.length ? [{ item, matches }] : [];
+  }), [organs, term, locale.code]);
 
   useEffect(() => {
     if (!contentRef.current) return;
@@ -282,12 +282,18 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
             value={query} placeholder={t.search.placeholder} onChange={event => setQuery(event.target.value)} />}
           <div className="organ-list">
             {chinese && !filteredOrgans.length && <p className="empty-library">没有匹配的器官或结构，试试“肺”或“二尖瓣”。</p>}
-            {filteredOrgans.map((item) => (
+            {filteredOrgans.map(({ item, matches }) => (
               <button
                 type="button"
                 key={item.id}
                 className={`organ-item ${organId === item.id ? "active" : ""}`}
-                onClick={() => selectOrgan(item.id)}
+                onClick={() => {
+                  selectOrgan(item.id);
+                  if (chinese && matches.length) {
+                    setLessonTerm(term);
+                    setModal("lesson");
+                  }
+                }}
                 onPointerEnter={() => prefetchOrgan(item.id)}
                 onFocus={() => prefetchOrgan(item.id)}
                 style={{ "--item-accent": item.accent } as React.CSSProperties}
@@ -295,7 +301,8 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
                 <span className="organ-glyph">
                   <OrganArt organ={item} asset="thumb" alt="" size={47} />
                 </span>
-                <span><b>{item.name}</b><small>{item.system}</small></span>
+                <span><b>{item.name}</b><small>{item.system}</small>
+                  {chinese && matches.length > 0 && <small className="match-label">{matches.map(point => point.label).join("、")} ›</small>}</span>
                 {organId === item.id && <Heart className="favorite" size={14} fill="currentColor" />}
               </button>
             ))}
@@ -438,7 +445,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         </article>
       </section>
 
-      {modal && <LearningModal chinese={locale.code === "zh"} type={modal} organ={organ} t={t} onClose={() => setModal(null)} />}
+      {modal && <LearningModal lessonTerm={lessonTerm} chinese={locale.code === "zh"} type={modal} organ={organ} t={t} onClose={() => { setModal(null); setLessonTerm(""); }} />}
       {mobileLibrary && <button className="drawer-backdrop" aria-label={t.library.close} onClick={() => setMobileLibrary(false)} />}
     </main>
   );
@@ -454,6 +461,7 @@ const MODAL_ICON: Record<Exclude<Modal, null>, string> = {
 };
 
 function LearningModal({
+  lessonTerm,
   chinese,
   type,
   organ,
@@ -461,6 +469,7 @@ function LearningModal({
   onClose,
 }: {
   chinese: boolean;
+  lessonTerm: string;
   type: Exclude<Modal, null>;
   organ: Organ;
   t: UiDictionary;
@@ -471,6 +480,10 @@ function LearningModal({
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, [onClose]);
+  const match = (label: string) => Boolean(lessonTerm && label.includes(lessonTerm));
+  const points = lessonTerm ? [...organ.hotspots].sort((a, b) =>
+    Number(match(b.label)) - Number(match(a.label)) || Number(b.label === lessonTerm) - Number(a.label === lessonTerm)
+  ) : organ.hotspots;
   const vars = { organ: organ.name, location: organ.location };
   const title =
     type === "tissue" ? organ.tissue
@@ -530,11 +543,11 @@ function LearningModal({
           </>
         ) : (
           <>
-            <p>{chinese && type === "animation" ? organ.function + "。插图仅作动态展示，不模拟实际生理过程。" : t.modal.lessonBody}</p>
+            <p>{lessonTerm ? "已将匹配“" + lessonTerm + "”的结构排在最前面。" : chinese && type === "animation" ? organ.function + "。插图仅作动态展示，不模拟实际生理过程。" : t.modal.lessonBody}</p>
             {chinese && type === "lesson" && (
               <dl className="structure-guide">
-                {organ.hotspots.map(point => (
-                  <div key={point.id}>
+                {points.map(point => (
+                  <div key={point.id} className={match(point.label) ? "matched" : undefined}>
                     <dt>{point.label}<small>{surfaceRegions[organ.id].includes(point.id) ? "区域示意" : "文字讲解"}</small></dt><dd>{point.detail}</dd>
                   </div>
                 ))}

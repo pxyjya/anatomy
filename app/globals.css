@@ -964,3 +964,26 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
   .organ-item .favorite { display: none; }
   .organ-library .view-all { justify-content: center; gap: 12px; min-height: 44px; }
 }
+
+.organ-item .match-label { color: #883c2b; font-size: 13px; line-height: 1.5; }
+.structure-guide > .matched {
+  background: #ffede3;
+  border: 1px solid #ebae94;
+  border-radius: 12px;
+  margin-block: 6px;
+  padding: 12px;
+}
+.model-recovery { text-align: center; padding: 16px; background: #fff9ef; }
+.model-recovery p { max-width: 28ch; font-size: 14px; line-height: 1.6; }
+.model-recovery > div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.model-recovery button {
+  cursor: pointer;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid #ae503d;
+  border-radius: 10px;
+  color: #813d2e;
+  background: #fffaf2;
+  font-size: 14px;
+}
+.model-recovery button:first-child { color: white; background: #9b4130; }

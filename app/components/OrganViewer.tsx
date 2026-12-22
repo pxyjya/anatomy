@@ -168,7 +168,12 @@ function useAuthoringFlag() {
   );
 }
 
-export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compare, onCompare, quizActive, onLesson, onQuizStart, onQuizExit }: Props) {
+export function OrganViewer(props: Props) {
+  const [attempt, setAttempt] = useState(0);
+  return <ViewerAttempt key={attempt} {...props} retry={() => setAttempt(value => value + 1)} />;
+}
+
+function ViewerAttempt({ retry, chinese, organ, t, autoRotate, onAutoRotate, compare, onCompare, quizActive, onLesson, onQuizStart, onQuizExit }: Props & { retry: () => void }) {
   const mountRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<AnatomyViewer | null>(null);
   const organRef = useRef(organ);
@@ -177,6 +182,8 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
   const [selected, setSelected] = useState<Hotspot | null>(null);
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
+  const [initFailed, setInitFailed] = useState(false);
+  const [delayed, setDelayed] = useState(false);
   const [slowLoad, setSlowLoad] = useState(false);
   const [mode, setMode] = useState<DisplayMode>("surface");
   const [markers, setMarkers] = useState(true);
@@ -204,8 +211,12 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
   useEffect(() => {
     if (!loading) return;
     const timer = window.setTimeout(() => setSlowLoad(true), 900);
-    return () => window.clearTimeout(timer);
-  }, [loading]);
+    const delay = window.setTimeout(() => setDelayed(true), 15000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(delay);
+    };
+  }, [loading, organ.model]);
 
   useEffect(() => {
     organRef.current = organ;
@@ -233,9 +244,10 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
           setIsolated(dimmed);
         },
         onLoading: (isLoading, value) => {
+          if (cancelled) return;
           setLoading(isLoading);
           setProgress(value);
-          if (isLoading) setSlowLoad(false);
+          if (!isLoading) { setSlowLoad(false); setDelayed(false); }
         },
         onPick: (hotspot) => pickRef.current(hotspot),
         onAuthorPoint: (point) => authorRef.current(point),
@@ -246,9 +258,15 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
       viewer.setAuthoring(authoringRef.current);
       const current = organRef.current;
       viewer.setOrgan(current.model, current.hotspots, current.accent).catch(() => {
+        if (cancelled || organRef.current !== current) return;
         setLoading(false);
         setProgress(0);
       });
+    }).catch(() => {
+      if (cancelled) return;
+      setInitFailed(true);
+      setLoading(false);
+      setProgress(0);
     });
 
     return () => {
@@ -260,6 +278,7 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
 
   useEffect(() => {
     viewerRef.current?.setOrgan(organ.model, organ.hotspots, organ.accent).catch(() => {
+      if (organRef.current !== organ) return;
       setLoading(false);
       setProgress(0);
     });
@@ -283,6 +302,7 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
   }, []);
 
   const handleTool = (tool: string) => {
+    if (tool === "compare") return onCompare();
     if (tool === "lesson") return onLesson();
     if (tool === "quiz") return quizActive ? onQuizExit() : onQuizStart();
     if (tool === "markers") return setMarkers(value => !value);
@@ -292,7 +312,6 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
     if (tool === "zoom") viewer.zoom(-1);
     if (tool === "isolate") viewer.toggleIsolate();
     if (tool === "section" || tool === "layers") viewer.toggleDisplay(tool);
-    if (tool === "compare") onCompare();
     if (tool === "reset") {
       viewer.reset();
       setMarkers(true);
@@ -416,12 +435,22 @@ export function OrganViewer({ chinese, organ, t, autoRotate, onAutoRotate, compa
         </div>
       )}
 
-      {!loading && progress === 0 && <div className="model-loader" role="alert">{t.viewer.loadError ?? "Model unavailable. Please reload."}</div>}
-      {loading && slowLoad && (
+      {chinese && ((!loading && progress === 0) || (loading && delayed)) ? (
+        <div className="model-loader model-recovery" role={loading ? "status" : "alert"}>
+          <strong>{loading ? "模型仍在加载" : initFailed ? "无法启动 3D 视图" : organ.name + "模型加载失败"}</strong>
+          <p>{loading ? "可以继续等待，或先看文字讲解。" : initFailed ? "请检查网络，或使用支持 WebGL 的浏览器。" : "请检查网络连接后重试。"}</p>
+          <div>
+            <button type="button" onClick={retry}>重新加载</button>
+            <button type="button" onClick={onLesson}>查看结构讲解</button>
+          </div>
+        </div>
+      ) : !loading && progress === 0 ? (
+        <div className="model-loader" role="alert">{t.viewer.loadError ?? "Model unavailable. Please reload."}</div>
+      ) : loading && slowLoad && (
         <div className="model-loader" role="status" aria-live="polite">
           <div className="loader-orbit"><Maximize2 size={20} /></div>
           <strong>{format(t.viewer.loading, { organ: organ.name })}</strong>
-          <span>{Math.max(8, Math.round(progress * 100))}%</span>
+          {progress > 0 && progress < 1 && <span>{Math.floor(progress * 100)}%</span>}
         </div>
       )}
 
