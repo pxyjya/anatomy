@@ -927,3 +927,29 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .study-compare th { font-weight: 600; }
 .study-compare th:first-child { width: 54px; }
 .study-compare thead { background: #faeee6; color: #813d2e; }
+
+.library-search { display: none; }
+@media (max-width: 1350px) {
+  .library-search {
+    display: block; width: 100%; min-height: 40px; padding: 8px 10px;
+    color: var(--ink); background: var(--paper); border: 1px solid var(--line);
+    border-radius: 12px; margin: 5px 0 10px; font-size: 14px;
+  }
+}
+.panel-heading small, .empty-library, .structure-guide dt small {
+  color: #706257; font: 400 12px/1.5 system-ui, sans-serif;
+}
+.structure-guide dt small { margin-inline-start: 10px; }
+.empty-library { grid-column: 1 / -1; padding: 10px; font-size: 14px; }
+.clinical-list { text-align: start; line-height: 1.8; }
+.learning-modal .modal-figure:has(figcaption) { display: block; aspect-ratio: auto; max-height: none; }
+.learning-modal .modal-figure:has(figcaption) img { display: block; height: auto; }
+.learning-modal figcaption { color: #706257; font-size: 14px; }
+@media (max-width: 470px) {
+  .learning-modal { padding: 32px 18px 20px; }
+  .learning-modal h2 { font-size: 26px; }
+  .organ-item { grid-template-columns: 38px minmax(0,1fr); padding: 6px; gap: 5px; }
+  .organ-glyph, .organ-glyph img { width: 36px; height: 36px; }
+  .organ-item .favorite { display: none; }
+  .organ-library .view-all { justify-content: center; gap: 12px; min-height: 44px; }
+}

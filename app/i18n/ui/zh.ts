@@ -10,8 +10,8 @@ export const ui: UiDictionary = {
     imageAlt: "一颗悬浮于基座之上的解剖学心脏标本，旁边是 人体解剖工作室 字标",
   },
   brand: { tagline: "像艺术家一样学解剖", home: "人体解剖工作室 首页" },
-  nav: { explore: "探索", systems: "系统", lessons: "课程", library: "资料库", notes: "笔记" },
-  search: { placeholder: "搜索器官或主题…" },
+  nav: { explore: "探索", systems: "系统", lessons: "课程", library: "资料库", notes: "临床要点" },
+  search: { placeholder: "搜索器官、系统或结构…" },
   profile: { open: "打开学习者档案" },
   language: { label: "语言", choose: "选择语言" },
   library: {
@@ -44,11 +44,11 @@ export const ui: UiDictionary = {
   },
   cards: {
     resources: "{organ}学习资源",
-    microscopic: "显微视图", compareOrgans: "器官对比", functionAnimation: "功能动画",
+    microscopic: "显微视图", compareOrgans: "器官对比", functionAnimation: "动态示意",
     clinicalNotes: "临床要点", whereItWorks: "解剖位置", commonConditions: "相关疾病与临床问题",
-    exploreTissue: "探索组织", openComparison: "打开对比", playAnimation: "播放动画",
+    exploreTissue: "探索组织", openComparison: "打开对比", playAnimation: "查看动态示意",
     seeAll: "查看全部", seeSystem: "查看该系统",
-    playAria: "播放{organ}的功能动画", systemAria: "查看{organ}在人体中的位置",
+    playAria: "播放{organ}的动态示意", systemAria: "查看{organ}在人体中的位置",
   },
   quiz: {
     start: "开始标注测验", find: "找出", progress: "第 {current} / {total} 题",
@@ -58,7 +58,7 @@ export const ui: UiDictionary = {
   },
   modal: {
     guided: "引导式探索", close: "关闭", continueExploring: "继续探索",
-    quizTitle: "{organ}快速测验", motionTitle: "运动中的{organ}",
+    quizTitle: "{organ}快速测验", motionTitle: "{organ}动态示意",
     bodyTitle: "人体中的{organ}", insideTitle: "{organ}结构讲解",
     quizPrompt: "以下哪种说法最能描述{organ}？",
     quizA: "它在维持身体运转中承担特定的专门作用",

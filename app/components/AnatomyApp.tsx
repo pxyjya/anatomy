@@ -5,7 +5,6 @@ import gsap from "gsap";
 import {
   ArrowRight,
   BookOpen,
-  Bookmark,
   BrainCircuit,
   ChevronDown,
   CircleHelp,
@@ -30,7 +29,7 @@ import { locales } from "../i18n/config";
 import { buildOrgans, indexOrgans, type Organ } from "../i18n/merge";
 import { format, type Dictionary, type UiDictionary } from "../i18n/types";
 
-type Modal = "lesson" | "quiz" | "animation" | "system" | null;
+type Modal = "tissue" | "clinical" | "lesson" | "quiz" | "animation" | "system" | null;
 
 /**
  * Renders an organ illustration, or its accent glyph for organs that ship as a
@@ -148,6 +147,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const [organId, setOrganId] = useState<OrganId>("heart");
   const [autoRotate, setAutoRotate] = useState(true);
   const [compare, setCompare] = useState(false);
+  const chinese = locale.code === "zh";
   const [modal, setModal] = useState<Modal>(null);
   const [query, setQuery] = useState("");
   const [mobileLibrary, setMobileLibrary] = useState(false);
@@ -163,10 +163,25 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     return { ...organ, hotspots: organ.hotspots.filter(point => visible.includes(point.id)) };
   }, [organ, locale.code]);
   const reference = organById[comparisonTarget[organId]];
+  const reveal = (selector: string) => {
+    document.querySelector(selector)?.scrollIntoView({ block: "center" });
+  };
+
+  const showLibrary = () => {
+    setQuery("");
+    setCompare(false);
+    if (window.matchMedia("(max-width: 760px)").matches) setMobileLibrary(true);
+    else {
+      reveal(".organ-library");
+      document.querySelector<HTMLButtonElement>(".organ-item.active")?.focus();
+      document.querySelector(".organ-list")?.scrollTo(0, 0);
+    }
+  };
+
   const filteredOrgans = useMemo(
     () =>
       organs.filter((item) =>
-        `${item.name} ${item.system}`.toLocaleLowerCase(locale.code).includes(query.toLocaleLowerCase(locale.code)),
+        `${item.name} ${item.system} ${item.hotspots.map(point => point.label).join(" ")}`.toLocaleLowerCase(locale.code).includes(query.toLocaleLowerCase(locale.code)),
       ),
     [organs, query, locale.code],
   );
@@ -220,19 +235,21 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <em>{t.brand.tagline}</em>
         </button>
         <nav className="main-nav" aria-label={locale.code === "zh" ? "主导航" : "Primary navigation"}>
-          <button className="active"><Compass size={17} /> {t.nav.explore}</button>
-          <button><BrainCircuit size={17} /> {t.nav.systems}</button>
+          <button className="active" onClick={() => { setCompare(false); reveal(".viewer-shell"); }}><Compass size={17} /> {t.nav.explore}</button>
+          <button onClick={() => setModal("system")}><BrainCircuit size={17} /> {t.nav.systems}</button>
           <button onClick={() => setModal("lesson")}><BookOpen size={17} /> {t.nav.lessons}</button>
-          <button><LibraryBig size={17} /> {t.nav.library}</button>
-          <button><NotebookPen size={17} /> {t.nav.notes}</button>
+          <button onClick={showLibrary}><LibraryBig size={17} /> {t.nav.library}</button>
+          <button onClick={() => setModal("clinical")}><NotebookPen size={17} /> {t.nav.notes}</button>
         </nav>
         <label className="search-box">
           <Search size={17} />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search.placeholder} />
         </label>
         <LanguageSwitcher locale={locale} t={t} />
-        <button className="profile" aria-label={t.profile.open}><span>{locale.code === "zh" ? "我" : "MA"}</span><ChevronDown size={15} /></button>
-        <button className="mobile-library-trigger" onClick={() => setMobileLibrary(true)} aria-label={t.library.open}><LibraryBig size={20} /></button>
+        <button className="profile" onClick={showLibrary} aria-label={t.library.open}>
+          <span><LibraryBig size={18} /></span><ChevronDown size={15} />
+        </button>
+        <button className="mobile-library-trigger" onClick={showLibrary} aria-label={t.library.open}><LibraryBig size={20} /></button>
       </header>
 
       <div className="workspace">
@@ -240,9 +257,12 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <div className="panel-heading">
             <span>{t.library.title}</span>
             <button aria-label={t.library.close} className="mobile-close" onClick={() => setMobileLibrary(false)}><X size={17} /></button>
-            <button aria-label={t.library.saved}><Bookmark size={17} /></button>
+            {chinese && <small>{filteredOrgans.length} / {organs.length}</small>}
           </div>
+          {chinese && <input className="library-search" type="search" aria-label={t.search.placeholder}
+            value={query} placeholder={t.search.placeholder} onChange={event => setQuery(event.target.value)} />}
           <div className="organ-list">
+            {chinese && !filteredOrgans.length && <p className="empty-library">没有匹配的器官或结构，试试“肺”或“二尖瓣”。</p>}
             {filteredOrgans.map((item) => (
               <button
                 type="button"
@@ -261,7 +281,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
               </button>
             ))}
           </div>
-          <button className="view-all" onClick={() => setQuery("")}>{t.library.viewAll} <ArrowRight size={14} /></button>
+          <button className="view-all" onClick={() => { setQuery(""); document.querySelector(".organ-list")?.scrollTo(0, 0); }}>{t.library.viewAll} <ArrowRight size={14} /></button>
           <blockquote>
             <Sparkles size={18} />
             <p>{t.library.quoteLine1}<br />{t.library.quoteLine2}</p>
@@ -291,7 +311,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
               <OrganArt organ={organ} asset="organ" alt="" size={92} />
             </span>
           </div>
-          {locale.code === "zh" && <p className="region-note">圆点仅示意大致区域。打开“结构讲解”可复习全部 {organ.hotspots.length} 个结构。</p>}
+          {locale.code === "zh" && <p className="region-note">模型上有 {specimen.hotspots.length} 个区域标记。点“结构”查看全部 {organ.hotspots.length} 项讲解，圆点只表示大致位置。</p>}
           <p className="description" data-reveal>{organ.description}</p>
           <div className="rule" />
           <h2 data-reveal>{t.info.keyFacts}</h2>
@@ -351,7 +371,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <article>
           <header><div><em>{t.cards.microscopic}</em><h3>{organ.tissue}</h3></div><Microscope size={17} /></header>
           <div className="microscope-visual organ-card-image"><OrganArt organ={organ} asset="microscopic" alt="" /></div>
-          <button onClick={() => setModal("lesson")}>{t.cards.exploreTissue} <ArrowRight size={14} /></button>
+          <button onClick={() => setModal("tissue")}>{t.cards.exploreTissue} <ArrowRight size={14} /></button>
         </article>
         <article>
           <header><div><em>{t.cards.compareOrgans}</em><h3>{organ.comparison}</h3></div><Share2 size={17} /></header>
@@ -377,7 +397,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <article>
           <header><div><em>{t.cards.clinicalNotes}</em><h3>{t.cards.commonConditions}</h3></div><FileText size={17} /></header>
           <ul>{organ.conditions.map((condition) => <li key={condition}>{condition}</li>)}</ul>
-          <button onClick={() => setModal("lesson")}>{locale.code === "zh" ? "复习相关结构" : t.cards.seeAll} <ArrowRight size={14} /></button>
+          <button onClick={() => setModal("clinical")}>{t.cards.seeAll} <ArrowRight size={14} /></button>
         </article>
         <article className="system-card">
           <header><div><em>{t.cards.whereItWorks}</em><h3>{organ.system}</h3></div><BrainCircuit size={17} /></header>
@@ -400,6 +420,8 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 }
 
 const MODAL_ICON: Record<Exclude<Modal, null>, string> = {
+  tissue: "✧",
+  clinical: "✎",
   quiz: "?",
   animation: "▶",
   system: "⌖",
@@ -419,9 +441,16 @@ function LearningModal({
   t: UiDictionary;
   onClose: () => void;
 }) {
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [onClose]);
   const vars = { organ: organ.name, location: organ.location };
   const title =
-    type === "quiz" ? format(t.modal.quizTitle, vars)
+    type === "tissue" ? organ.tissue
+    : type === "clinical" ? organ.name + " · " + t.cards.clinicalNotes
+    : type === "quiz" ? format(t.modal.quizTitle, vars)
     : type === "animation" ? format(t.modal.motionTitle, vars)
     // Avoids gluing onto `system`, whose wording varies per organ, and stays
     // grammatical for the plural organs too.
@@ -441,7 +470,18 @@ function LearningModal({
         <span className="modal-icon">{MODAL_ICON[type]}</span>
         <em>{t.modal.guided}</em>
         <h2 id="modal-title">{title}</h2>
-        {type === "quiz" && chinese ? <ReviewQuiz organ={organ} /> : type === "quiz" ? (
+        {type === "tissue" ? (
+          <figure className="modal-figure">
+            <OrganArt organ={organ} asset="microscopic" alt={organ.tissue} />
+            <figcaption>{chinese ? "组织示意图" : t.cards.microscopic}</figcaption>
+          </figure>
+        ) : type === "clinical" ? (
+          <>
+            <p>{organ.medical}</p>
+            <h3>{t.cards.commonConditions}</h3>
+            <ul className="clinical-list">{organ.conditions.map(condition => <li key={condition}>{condition}</li>)}</ul>
+          </>
+        ) : type === "quiz" && chinese ? <ReviewQuiz organ={organ} /> : type === "quiz" ? (
           <div className="quiz-options">
             <p>{format(t.modal.quizPrompt, vars)}</p>
             <button onClick={onClose}>{t.modal.quizA}</button>
@@ -465,12 +505,12 @@ function LearningModal({
           </>
         ) : (
           <>
-            <p>{t.modal.lessonBody}</p>
+            <p>{chinese && type === "animation" ? organ.function + "。插图仅作动态展示，不模拟实际生理过程。" : t.modal.lessonBody}</p>
             {chinese && type === "lesson" && (
               <dl className="structure-guide">
                 {organ.hotspots.map(point => (
                   <div key={point.id}>
-                    <dt>{point.label}</dt><dd>{point.detail}</dd>
+                    <dt>{point.label}<small>{surfaceRegions[organ.id].includes(point.id) ? "区域示意" : "文字讲解"}</small></dt><dd>{point.detail}</dd>
                   </div>
                 ))}
               </dl>
