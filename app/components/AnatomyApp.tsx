@@ -132,11 +132,11 @@ const comparisonTarget: Record<OrganId, OrganId> = {
 const surfaceRegions: Record<OrganId, string[]> = {
   heart: ["aorta", "left-ventricle", "right-ventricle"],
   brain: ["frontal", "parietal", "temporal", "cerebellum"],
-  lungs: ["trachea", "right-lung", "left-lung"],
+  lungs: ["trachea", "right-lung", "left-lung", "bronchus"],
   liver: ["right-lobe", "left-lobe"],
-  kidneys: ["ureter"],
+  kidneys: ["ureter", "hilum"],
   eyeball: ["cornea", "optic"],
-  intestine: ["colon"],
+  intestine: ["colon", "small-bowel", "appendix"],
   pancreas: ["head", "body", "tail"],
   skin: ["epidermis", "dermis", "hypodermis", "follicle"],
 };
@@ -149,7 +149,19 @@ const surfacePositions: Partial<Record<OrganId, Record<string, [number, number, 
     "right-ventricle": [-0.234, -0.482, 1.112],
     "left-ventricle": [0.787, -0.787, 0.608],
   },
-  brain: { parietal: [0.8, 1.11, 0.706], cerebellum: [1.163, -1.053, 0.802] },
+  brain: { frontal: [-1.113, 0.613, 1.246], temporal: [0.075, -0.275, 1.431], parietal: [0.8, 1.11, 0.706], cerebellum: [1.163, -1.053, 0.802] },
+  lungs: {
+    trachea: [0, 1.2, 0.12], bronchus: [0.138, 0.312, 0.258],
+    "right-lung": [-1, -0.237, 1.026], "left-lung": [1.038, -0.237, 1.038],
+  },
+  kidneys: { ureter: [-0.588, -0.912, 0.413] },
+  intestine: { colon: [-0.113, 1.212, 0.721] },
+  liver: { "right-lobe": [-1.012, -0.138, 0.845], "left-lobe": [0.825, 0.787, 0.709] },
+  pancreas: { head: [-1.137, -0.362, 0.693], body: [-0.087, 0.425, 0.628], tail: [1.312, 0.625, 0.268] },
+  skin: {
+    epidermis: [-0.625, 0.637, 1.383], dermis: [0.287, -0.15, 1.375],
+    hypodermis: [-0.4, -1.212, 1.409], follicle: [0.85, -0.425, 1.6],
+  },
   eyeball: { optic: [1.47, -0.175, -0.561] },
 };
 
@@ -215,10 +227,16 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     );
   }, [organId]);
 
+  const startTextQuiz = () => {
+    setCompare(false);
+    setQuizActive(false);
+    setModal("quiz");
+  };
+
   const startQuiz = () => {
     setCompare(false);
     if (specimen.hotspots.length < 2) {
-      setModal("quiz");
+      startTextQuiz();
       return;
     }
     setModal(null);
@@ -359,7 +377,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <button className="lesson-button" data-reveal onClick={() => setModal("lesson")}>{t.info.viewLesson} <ArrowRight size={16} /></button>
           <div className="action-grid" data-reveal>
             <button onClick={() => setModal("animation")}><Play size={15} /> {t.info.animate}</button>
-            <button onClick={startQuiz}><CircleHelp size={15} /> {t.info.quiz}</button>
+            <button onClick={chinese ? startTextQuiz : startQuiz}><CircleHelp size={15} /> {chinese ? "文字测验" : t.info.quiz}</button>
             {!chinese && <button onClick={() => setCompare(!compare)} className={compare ? "active" : ""}><Share2 size={15} /> {t.info.compare}</button>}
           </div>
         </aside>
