@@ -11,7 +11,7 @@ export const ui: UiDictionary = {
   },
   brand: { tagline: "三维互动解剖学习", home: "人体解剖工作室 首页" },
   nav: { explore: "探索", systems: "所属系统", lessons: "结构讲解", library: "器官库", notes: "临床要点" },
-  search: { placeholder: "搜索器官、系统或结构…" },
+  search: { placeholder: "搜器官、结构、功能或疾病…" },
   profile: { open: "打开学习者档案" },
   language: { label: "语言", choose: "选择语言" },
   library: {

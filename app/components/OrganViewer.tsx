@@ -1,5 +1,6 @@
 "use client";
 
+import { shuffle } from "../lib/study";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   BookOpen,
@@ -35,16 +36,6 @@ type Props = {
   onQuizStart: () => void;
   onQuizExit: () => void;
 };
-
-/** Fisher–Yates. The quiz asks for every structure once, in a fresh order. */
-function shuffle<T>(items: T[]): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
 
 type PickRef = { current: (hotspot: Hotspot) => void };
 

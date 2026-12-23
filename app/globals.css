@@ -1042,3 +1042,9 @@ body:has(.learning-modal[open]) { overflow: hidden; }
   .main-nav:lang(zh) svg { display: none; }
   .brand:lang(zh) strong { font-size: 24px; }
 }
+
+.study-sources { margin: 10px 0; font-size: 13px; line-height: 1.65; }
+.study-sources summary { cursor: pointer; color: #804431; }
+.study-sources a, .modal-content a { color: #664799; text-decoration: underline; }
+.organ-item:has(.match-label) { flex-shrink: 0; }
+.clinical-list mark { background: #ffe6cc; color: #73371f; }

@@ -22,6 +22,7 @@ import {
   Stethoscope,
   X,
 } from "lucide-react";
+import { anatomyReference, newRound, searchOrgan, tissueGuide } from "../lib/study";
 import { OrganViewer } from "./OrganViewer";
 import type { OrganId } from "../lib/anatomy-data";
 import type { LocaleConfig } from "../i18n/config";
@@ -214,9 +215,8 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const term = query.trim().toLocaleLowerCase(locale.code);
   const filteredOrgans = useMemo(() => organs.flatMap(item => {
-    const direct = [item.name, item.system].some(value => value.toLocaleLowerCase(locale.code).includes(term));
-    const matches = direct ? [] : item.hotspots.filter(point => point.label.toLocaleLowerCase(locale.code).includes(term));
-    return direct || matches.length ? [{ item, matches }] : [];
+    const hit = searchOrgan(item, term, locale.code);
+    return hit ? [{ item, hit }] : [];
   }), [organs, term, locale.code]);
 
   useEffect(() => {
@@ -226,6 +226,11 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
       { opacity: 1, y: 0, duration: 0.48, stagger: 0.035, ease: "power2.out", overwrite: true },
     );
   }, [organId]);
+
+  const toggleComparison = () => {
+    if (!compare) setQuizActive(false);
+    setCompare(!compare);
+  };
 
   const startTextQuiz = () => {
     setCompare(false);
@@ -304,17 +309,17 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           {chinese && <input className="library-search" type="search" aria-label={t.search.placeholder}
             value={query} placeholder={t.search.placeholder} onChange={event => setQuery(event.target.value)} />}
           <div className="organ-list">
-            {chinese && !filteredOrgans.length && <p className="empty-library">没有匹配的器官或结构，试试“肺”或“二尖瓣”。</p>}
-            {filteredOrgans.map(({ item, matches }) => (
+            {chinese && !filteredOrgans.length && <p className="empty-library">没有匹配的内容，试试“肺”或“二尖瓣”。</p>}
+            {filteredOrgans.map(({ item, hit }) => (
               <button
                 type="button"
                 key={item.id}
                 className={`organ-item ${organId === item.id ? "active" : ""}`}
                 onClick={() => {
                   selectOrgan(item.id);
-                  if (chinese && matches.length) {
+                  if (chinese && hit.modal) {
                     setLessonTerm(term);
-                    setModal("lesson");
+                    setModal(hit.modal);
                   }
                 }}
                 onPointerEnter={() => prefetchOrgan(item.id)}
@@ -325,7 +330,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
                   <OrganArt organ={item} asset="thumb" alt="" size={47} />
                 </span>
                 <span><b>{item.name}</b><small>{item.system}</small>
-                  {chinese && matches.length > 0 && <small className="match-label">{matches.map(point => point.label).join("、")} ›</small>}</span>
+                  {chinese && hit.reason && <small className="match-label">{hit.reason} ›</small>}</span>
                 {organId === item.id && <Heart className="favorite" size={14} fill="currentColor" />}
               </button>
             ))}
@@ -345,7 +350,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           autoRotate={autoRotate && !modal}
           onAutoRotate={setAutoRotate}
           compare={compare}
-          onCompare={() => setCompare(!compare)}
+          onCompare={toggleComparison}
           quizActive={quizActive}
           onLesson={() => { setCompare(false); setModal("lesson"); }}
           onQuizStart={startQuiz}
@@ -372,13 +377,18 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
             <div data-reveal><dt><span>❋</span> {t.info.bloodSupply}</dt><dd><Measure>{organ.bloodSupply}</Measure></dd></div>
             <div data-reveal><dt><span>◈</span> {t.info.function}</dt><dd><Measure>{organ.function}</Measure></dd></div>
           </dl>
+          {chinese && <details className="study-sources">
+            <summary>参考值说明与资料</summary>
+            <p>数值为成人近似值，受体型、性别和测量方法影响，仅供学习。下方链接为英文资料。</p>
+            <a href={anatomyReference[organ.id][1]} target="_blank" rel="noopener noreferrer">{anatomyReference[organ.id][0]}</a>
+          </details>}
           <div className="medical-note" data-reveal><Stethoscope size={16} /><p><b>{t.info.medical}</b>{organ.medical}</p></div>
           <div className="fun-note" data-reveal><Sparkles size={15} /><p><b>{t.info.didYouKnow}</b>{organ.funFact}</p></div>
           <button className="lesson-button" data-reveal onClick={() => setModal("lesson")}>{t.info.viewLesson} <ArrowRight size={16} /></button>
           <div className="action-grid" data-reveal>
             <button onClick={() => setModal("animation")}><Play size={15} /> {t.info.animate}</button>
             <button onClick={chinese ? startTextQuiz : startQuiz}><CircleHelp size={15} /> {chinese ? "文字测验" : t.info.quiz}</button>
-            {!chinese && <button onClick={() => setCompare(!compare)} className={compare ? "active" : ""}><Share2 size={15} /> {t.info.compare}</button>}
+            {!chinese && <button onClick={toggleComparison} className={compare ? "active" : ""}><Share2 size={15} /> {t.info.compare}</button>}
           </div>
         </aside>
       </div>
@@ -453,7 +463,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           ) : (
             <div className="comparison-visual organ-card-image"><OrganArt organ={organ} asset="compare" alt="" /></div>
           )}
-          <button onClick={() => setCompare(true)}>{t.cards.openComparison} <ArrowRight size={14} /></button>
+          <button onClick={toggleComparison}>{compare ? t.compare.close : chinese && quizActive ? "退出测验并对比" : t.cards.openComparison} <ArrowRight size={14} /></button>
         </article>
         <article>
           <header><div><em>{t.cards.functionAnimation}</em><h3>{organ.function}</h3></div><Play size={17} /></header>
@@ -527,8 +537,10 @@ function LearningModal({
     return () => dialog.close();
   }, []);
   const match = (label: string) => Boolean(lessonTerm && label.includes(lessonTerm));
+  const hit = lessonTerm ? searchOrgan(organ, lessonTerm, "zh") : null;
+  const facts = hit && "facts" in hit ? hit.facts : undefined;
   const points = lessonTerm ? [...organ.hotspots].sort((a, b) =>
-    Number(match(b.label)) - Number(match(a.label)) || Number(b.label === lessonTerm) - Number(a.label === lessonTerm)
+    Number(b.label === lessonTerm) - Number(a.label === lessonTerm) || Number(match(b.label)) - Number(match(a.label)) || Number(match(b.detail)) - Number(match(a.detail))
   ) : organ.hotspots;
   const vars = { organ: organ.name, location: organ.location };
   const title =
@@ -557,15 +569,20 @@ function LearningModal({
       <div className="modal-content">
         <h2 id="modal-title">{title}</h2>
         {type === "tissue" ? (
+          <>
           <figure className="modal-figure">
             <OrganArt organ={organ} asset="microscopic" alt={organ.tissue} />
             <figcaption>{chinese ? "组织示意图" : t.cards.microscopic}</figcaption>
           </figure>
+          {chinese && <p>观察提示　{tissueGuide[organ.id][0]}<br />
+            <a href={tissueGuide[organ.id][1]} target="_blank" rel="noopener noreferrer">查看组织学参考资料（英文）</a>
+          </p>}
+          </>
         ) : type === "clinical" ? (
           <>
             <p>{organ.medical}</p>
             <h3>{t.cards.commonConditions}</h3>
-            <ul className="clinical-list">{organ.conditions.map(condition => <li key={condition}>{condition}</li>)}</ul>
+            <ul className="clinical-list">{[...organ.conditions].sort((a,b) => Number(match(b)) - Number(match(a))).map(condition => <li key={condition}>{match(condition) ? <mark>{condition}</mark> : condition}</li>)}</ul>
           </>
         ) : type === "quiz" && chinese ? <ReviewQuiz organ={organ} /> : type === "quiz" ? (
           <div className="quiz-options">
@@ -591,11 +608,12 @@ function LearningModal({
           </>
         ) : (
           <>
-            <p>{lessonTerm ? "与“" + lessonTerm + "”相关的结构已置顶。" : chinese && type === "animation" ? organ.function + "。插图仅作动态展示，不模拟实际生理过程。" : t.modal.lessonBody}</p>
+            <p>{lessonTerm ? "与“" + lessonTerm + "”相关的内容已置顶。" : chinese && type === "animation" ? organ.function + "。插图仅作动态展示，不模拟实际生理过程。" : t.modal.lessonBody}</p>
             {chinese && type === "lesson" && (
               <dl className="structure-guide">
+                {facts?.map(([name, value]) => <div key={name} className="matched"><dt>{name}</dt><dd>{value}</dd></div>)}
                 {points.map(point => (
-                  <div key={point.id} className={match(point.label) ? "matched" : undefined}>
+                  <div key={point.id} className={match(point.label) || match(point.detail) ? "matched" : undefined}>
                     <dt>{point.label}<small>{surfaceRegions[organ.id].includes(point.id) ? "区域示意" : "文字讲解"}</small></dt><dd>{point.detail}</dd>
                   </div>
                 ))}
@@ -614,23 +632,25 @@ function ReviewQuiz({ organ }: { organ: Organ }) {
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState("");
   const [score, setScore] = useState(0);
-  const points = organ.hotspots;
-  const target = points[(index + 1) % points.length];
+  const [points, setPoints] = useState(() => newRound(organ.hotspots));
   if (index === points.length) return (
     <div className="quiz-options">
       <p role="status">答对 {score} / {points.length} 题</p>
-      <button onClick={() => { setScore(0); setIndex(0); }}>再试一次</button>
+      <button onClick={() => { setPoints(newRound(organ.hotspots)); setChoice(""); setScore(0); setIndex(0); }}>再试一次</button>
     </div>
   );
+  const { target, choices } = points[index];
+  const picked = choices.find(point => point.id === choice);
   return <div className="quiz-options">
     <p>第 {index + 1} / {points.length} 题 · 根据描述选择结构</p>
     <strong>{target.detail}</strong>
-    {points.map(point => <button key={point.id} disabled={!!choice} onClick={() => {
+    {choices.map(point => <button key={point.id} disabled={!!choice} onClick={() => {
       setChoice(point.id);
       if (point.id === target.id) setScore(n => n + 1);
     }}>{point.label}</button>)}
     {choice && <>
       <p role="status">{choice === target.id ? "正确" : "正确答案是" } · {target.label}</p>
+      {picked && picked.id !== target.id && <p>你选了{picked.label}。{picked.detail}。</p>}
       <button onClick={() => { setChoice(""); setIndex(n => n + 1); }}>
         {index === points.length - 1 ? "查看成绩" : "下一题"}
       </button>
