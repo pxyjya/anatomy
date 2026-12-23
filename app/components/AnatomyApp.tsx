@@ -319,7 +319,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           chinese={locale.code === "zh"}
           organ={specimen}
           t={t}
-          autoRotate={autoRotate}
+          autoRotate={autoRotate && !modal}
           onAutoRotate={setAutoRotate}
           compare={compare}
           onCompare={() => setCompare(!compare)}
@@ -337,7 +337,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
               <OrganArt organ={organ} asset="organ" alt="" size={92} />
             </span>
           </div>
-          {locale.code === "zh" && <p className="region-note">模型上有 {specimen.hotspots.length} 个区域标记。点“结构”查看全部 {organ.hotspots.length} 项讲解，圆点只表示大致位置，可转动模型查看背面。</p>}
+          {locale.code === "zh" && <p className="region-note">模型上有 {specimen.hotspots.length} 个区域标记。点“结构”可查看全部 {organ.hotspots.length} 项讲解。圆点仅标示大致位置，转动模型可查看背面。</p>}
           <p className="description" data-reveal>{organ.description}</p>
           <div className="rule" />
           <h2 data-reveal>{t.info.keyFacts}</h2>
@@ -355,7 +355,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <div className="action-grid" data-reveal>
             <button onClick={() => setModal("animation")}><Play size={15} /> {t.info.animate}</button>
             <button onClick={startQuiz}><CircleHelp size={15} /> {t.info.quiz}</button>
-            <button onClick={() => setCompare(!compare)} className={compare ? "active" : ""}><Share2 size={15} /> {t.info.compare}</button>
+            {!chinese && <button onClick={() => setCompare(!compare)} className={compare ? "active" : ""}><Share2 size={15} /> {t.info.compare}</button>}
           </div>
         </aside>
       </div>
@@ -475,11 +475,12 @@ function LearningModal({
   t: UiDictionary;
   onClose: () => void;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
-    document.addEventListener("keydown", close);
-    return () => document.removeEventListener("keydown", close);
-  }, [onClose]);
+    const dialog = dialogRef.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
   const match = (label: string) => Boolean(lessonTerm && label.includes(lessonTerm));
   const points = lessonTerm ? [...organ.hotspots].sort((a, b) =>
     Number(match(b.label)) - Number(match(a.label)) || Number(b.label === lessonTerm) - Number(a.label === lessonTerm)
@@ -496,17 +497,19 @@ function LearningModal({
     : format(t.modal.insideTitle, vars);
 
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <section
-        className={`learning-modal ${type === "system" ? "wide" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-title"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <button className="modal-close" onClick={onClose} aria-label={t.modal.close}><X size={18} /></button>
-        <span className="modal-icon">{MODAL_ICON[type]}</span>
+    <dialog
+      ref={dialogRef}
+      className={`learning-modal ${type === "system" ? "wide" : ""}`}
+      aria-labelledby="modal-title"
+      onCancel={onClose}
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}
+    >
+      <header className="modal-heading">
+        <span className="modal-icon" aria-hidden="true">{MODAL_ICON[type]}</span>
         <em>{t.modal.guided}</em>
+        <button className="modal-close" onClick={onClose} aria-label={t.modal.close}><X size={20} /></button>
+      </header>
+      <div className="modal-content">
         <h2 id="modal-title">{title}</h2>
         {type === "tissue" ? (
           <figure className="modal-figure">
@@ -543,7 +546,7 @@ function LearningModal({
           </>
         ) : (
           <>
-            <p>{lessonTerm ? "已将匹配“" + lessonTerm + "”的结构排在最前面。" : chinese && type === "animation" ? organ.function + "。插图仅作动态展示，不模拟实际生理过程。" : t.modal.lessonBody}</p>
+            <p>{lessonTerm ? "与“" + lessonTerm + "”相关的结构已置顶。" : chinese && type === "animation" ? organ.function + "。插图仅作动态展示，不模拟实际生理过程。" : t.modal.lessonBody}</p>
             {chinese && type === "lesson" && (
               <dl className="structure-guide">
                 {points.map(point => (
@@ -557,8 +560,8 @@ function LearningModal({
             <button className="lesson-button" onClick={onClose}>{t.modal.continueExploring} <ArrowRight size={16} /></button>
           </>
         )}
-      </section>
-    </div>
+      </div>
+    </dialog>
   );
 }
 

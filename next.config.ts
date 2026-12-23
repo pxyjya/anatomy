@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { defaultLocale } from "./app/i18n/config";
 
 const nextConfig: NextConfig = {
+  experimental: { globalNotFound: true },
   // Every route lives under /[locale], so `app/[locale]/layout.tsx` is the root
   // layout and there is no page at `/`. Send bare visits to the default
   // language. (Accept-Language negotiation would need middleware, which the

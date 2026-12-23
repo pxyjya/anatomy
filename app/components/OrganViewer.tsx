@@ -12,6 +12,7 @@ import {
   RotateCcw,
   ScanLine,
   Search,
+  ZoomOut,
   Check,
   Crosshair,
   Sparkles,
@@ -309,6 +310,7 @@ function ViewerAttempt({ retry, chinese, organ, t, autoRotate, onAutoRotate, com
     const viewer = viewerRef.current;
     if (!viewer) return;
     if (tool === "rotate") onAutoRotate(!autoRotate);
+    if (tool === "zoomOut") viewer.zoom(1);
     if (tool === "zoom") viewer.zoom(-1);
     if (tool === "isolate") viewer.toggleIsolate();
     if (tool === "section" || tool === "layers") viewer.toggleDisplay(tool);
@@ -326,7 +328,8 @@ function ViewerAttempt({ retry, chinese, organ, t, autoRotate, onAutoRotate, com
   };
   const hints: Record<string, string> = {
     rotate: autoRotate ? "暂停自动旋转" : "开启自动旋转",
-    zoom: "放大模型，双指捏合可缩小",
+    zoom: "拉近视角",
+    zoomOut: "拉远视角",
     markers: markers || quizActive ? "隐藏模型上的圆点" : "显示模型上的圆点",
     lesson: "查看" + organ.name + "的结构与功能",
     quiz: quizActive ? "退出测验" : organ.hotspots.length < 2 ? "开始文字选择题" : "在模型上辨认结构",
@@ -334,7 +337,8 @@ function ViewerAttempt({ retry, chinese, organ, t, autoRotate, onAutoRotate, com
     reset: "恢复视角和标注，退出测验与对比",
   };
   const tools = [
-    { id: "rotate", label: t.tools.rotate, icon: RotateCcw },
+    chinese ? { id: "zoomOut", label: "缩小", icon: ZoomOut }
+      : { id: "rotate", label: t.tools.rotate, icon: RotateCcw },
     { id: "zoom", label: t.tools.zoom, icon: Search },
     ...(chinese ? [
       { id: "markers", label: "标注", icon: MapPin },
@@ -361,7 +365,7 @@ function ViewerAttempt({ retry, chinese, organ, t, autoRotate, onAutoRotate, com
             type="button"
             className={`tool-button ${pressed[id] ? "active" : ""}`}
             onClick={() => handleTool(id)}
-            disabled={((loading || progress !== 1) && ["markers", "section", "layers", "zoom", "rotate"].includes(id)) ||
+            disabled={((loading || progress !== 1) && ["markers", "section", "layers", "zoom", "zoomOut", "rotate"].includes(id)) ||
               (id === "quiz" && organ.hotspots.length >= 2 && (loading || progress !== 1)) ||
               (quizActive && ["rotate", "section", "layers", "markers", "lesson", "compare"].includes(id))}
             aria-pressed={pressed[id]}

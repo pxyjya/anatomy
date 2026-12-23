@@ -5,19 +5,15 @@ import { fontClassName } from "../i18n/fonts";
 import { getDictionary } from "../i18n/dictionaries";
 import "../globals.css";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return localeCodes.map((locale) => ({ locale }));
 }
 
-/**
- * Absolute URLs for og:image and friends, resolved per host so a preview
- * deployment never advertises another origin's assets.
- */
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "https://anatomy-atelier.openai.site");
+// Use the preview host for a preview build, without pointing to the upstream site.
+const host = process.env.VERCEL_URL ?? process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (host ? `https://${host}` : undefined);
 
 export async function generateMetadata({
   params,
@@ -28,21 +24,21 @@ export async function generateMetadata({
   if (!isLocale(locale)) return {};
   const config = getLocale(locale);
   const { ui } = await getDictionary(locale);
-  const image = { url: "/og.jpg", width: 1200, height: 675, alt: ui.meta.imageAlt };
+  const image = { url: locale === "zh" ? "/og-zh.jpg" : "/og.jpg", width: 1200, height: 675, alt: ui.meta.imageAlt };
 
   return {
-    metadataBase: new URL(siteUrl),
+    metadataBase: siteUrl ? new URL(siteUrl) : null,
     title: ui.meta.title,
     description: ui.meta.description,
     applicationName: locale === "zh" ? "人体解剖工作室" : "Anatomy Atelier",
-    alternates: {
+    alternates: siteUrl ? {
       canonical: `/${locale}`,
       // Lets search engines serve the right language and offer the rest.
       languages: {
         ...Object.fromEntries(locales.map((entry) => [entry.code, `/${entry.code}`])),
         "x-default": `/${defaultLocale}`,
       },
-    },
+    } : undefined,
     icons: {
       icon: [
         { url: "/favicon.svg", type: "image/svg+xml" },

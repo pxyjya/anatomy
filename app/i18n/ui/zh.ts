@@ -2,15 +2,15 @@ import type { UiDictionary } from "../types";
 
 export const ui: UiDictionary = {
   meta: {
-    title: "人体解剖工作室 — 像艺术家一样学解剖",
+    title: "人体解剖工作室 — 三维互动解剖学习",
     description:
-      "在互动解剖工作室中探索三维器官——心脏、脑、肺、肝、肾、眼、肠、胰腺与皮肤。",
-    ogTitle: "人体解剖工作室 — 像艺术家一样学解剖",
+      "通过三维模型认识九种器官——心脏、脑、肺、肝、肾、眼、肠、胰腺与皮肤。",
+    ogTitle: "人体解剖工作室 — 三维互动解剖学习",
     ogDescription: "通过互动式三维模型学习人体解剖学。",
-    imageAlt: "一颗悬浮于基座之上的解剖学心脏标本，旁边是 人体解剖工作室 字标",
+    imageAlt: "人体解剖工作室与心脏结构插图",
   },
-  brand: { tagline: "像艺术家一样学解剖", home: "人体解剖工作室 首页" },
-  nav: { explore: "探索", systems: "系统", lessons: "课程", library: "资料库", notes: "临床要点" },
+  brand: { tagline: "三维互动解剖学习", home: "人体解剖工作室 首页" },
+  nav: { explore: "探索", systems: "所属系统", lessons: "结构讲解", library: "器官库", notes: "临床要点" },
   search: { placeholder: "搜索器官、系统或结构…" },
   profile: { open: "打开学习者档案" },
   language: { label: "语言", choose: "选择语言" },
@@ -33,10 +33,10 @@ export const ui: UiDictionary = {
     caption: "三维标本 · 区域示意", structures: "本标本中的结构",
   },
   info: {
-    kicker: "{organ}", keyFacts: "成人解剖概要（数值为参考）", size: "大小", weight: "参考重量", daily: "要点",
+    kicker: "{organ}", keyFacts: "成人解剖概要（数值仅供参考）", size: "大小", weight: "参考重量", daily: "要点",
     location: "位置", bloodSupply: "血液供应", function: "功能",
     medical: "医学意义", didYouKnow: "你知道吗", viewLesson: "查看结构讲解",
-    animate: "动画", quiz: "测验", compare: "对比",
+    animate: "动态示意", quiz: "测验", compare: "对比",
   },
   compare: {
     title: "器官对比", comparing: "正在对比", reference: "参照",
@@ -61,12 +61,12 @@ export const ui: UiDictionary = {
     quizTitle: "{organ}快速测验", motionTitle: "{organ}动态示意",
     bodyTitle: "人体中的{organ}", insideTitle: "{organ}结构讲解",
     quizPrompt: "以下哪种说法最能描述{organ}？",
-    quizA: "它在维持身体运转中承担特定的专门作用",
+    quizA: "它承担特定的生理功能",
     quizB: "它完全独立运作",
     quizC: "它只在睡眠时活动",
     lessonBody:
       "结合模型复习结构与功能。圆点仅作区域示意，内部结构请结合教材的切面图学习。",
-    systemIntro: "{location}。追踪{organ}如何与身体其余部分相连。",
+    systemIntro: "{location}。下方列出了{organ}所属的系统、主要功能和血液供应。",
     system: "系统", primaryRole: "主要作用", bloodSupply: "血液供应",
   },
 };
