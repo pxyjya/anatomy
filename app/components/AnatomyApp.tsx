@@ -120,7 +120,9 @@ function LanguageSwitcher({ locale, t }: { locale: LocaleConfig; t: UiDictionary
   );
 }
 
-// Keep the interactive comparison in sync with each organ's illustrated card.
+const scaleNote = "插图仅示形态，未按实际大小比例绘制。";
+
+// Initial pairing when a different primary organ is selected.
 const comparisonTarget: Record<OrganId, OrganId> = {
   heart: "brain", brain: "eyeball", lungs: "heart",
   liver: "intestine", kidneys: "liver", eyeball: "brain",
@@ -182,6 +184,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     return { ...organ, hotspots };
   }, [organ, locale.code]);
   const reference = organById[chinese && partner && partner !== organId ? partner : comparisonTarget[organId]];
+  const pair = [organ, reference];
   const reveal = (selector: string) => {
     document.querySelector(selector)?.scrollIntoView({ block: "center" });
   };
@@ -225,7 +228,9 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const selectOrgan = (id: OrganId) => {
     if (organById[id].illustrated) {
-      ["organ", "microscopic", "compare", "location"].forEach((asset) => {
+      const assets = ["organ", "microscopic", "location"];
+      if (!chinese) assets.push("compare");
+      assets.forEach((asset) => {
         const image = new Image();
         image.src = `/anatomy/${id}/${asset}.webp`;
       });
@@ -365,7 +370,10 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <header>
             <strong>{t.compare.title}</strong>
             <label>对比对象
-              <select value={reference.id} onChange={event => setPartner(event.target.value as OrganId)}>
+              <select value={reference.id} onChange={event => {
+                setPartner(event.target.value as OrganId);
+                event.currentTarget.closest(".study-compare")?.scrollTo(0, 0);
+              }}>
                 {organs.filter(item => item.id !== organId).map(item =>
                   <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
@@ -373,10 +381,14 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
             <button onClick={() => setCompare(false)} aria-label={t.compare.close}><X size={20} /></button>
           </header>
           <table>
-            <thead><tr><th scope="col">项目</th>{[organ, reference].map(item =>
-              <th key={item.id} scope="col">{item.name}</th>)}</tr></thead>
+            <caption>{scaleNote}</caption>
+            <thead><tr><th scope="col">项目</th>{pair.map(item =>
+              <th key={item.id} scope="col">
+                <OrganArt organ={item} asset="thumb" alt="" size={80} />
+                {item.name}
+              </th>)}</tr></thead>
             <tbody>
-              {([["系统", "system"], ["位置", "location"], ["功能", "function"], ["大小", "size"]] as const)
+              {([["系统", "system"], ["位置", "location"], ["功能", "function"], ["大小", "size"], ["重量", "weight"]] as const)
                 .map(([label, field]) => (
                   <tr key={field}>
                     <th scope="row">{label}</th>
@@ -385,6 +397,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
                 ))}
             </tbody>
           </table>
+          <p className="compare-note">成人参考值会随体型和测量方法变化。长度、面积和重量请分别比较。</p>
         </section>
       ) : compare && (
         <section className="compare-strip" aria-label={t.compare.title}>
@@ -406,9 +419,23 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <button onClick={() => setModal("tissue")}>{t.cards.exploreTissue} <ArrowRight size={14} /></button>
         </article>
         <article>
-          <header><div><em>{t.cards.compareOrgans}</em><h3>{organ.comparison}</h3></div><Share2 size={17} /></header>
-          <div className="comparison-visual organ-card-image"><OrganArt organ={organ} asset="compare" alt="" /></div>
-          <button onClick={() => { setPartner(null); setCompare(true); }}>{t.cards.openComparison} <ArrowRight size={14} /></button>
+          <header><div><em>{t.cards.compareOrgans}</em>
+            <h3>{chinese ? `${organ.name}与${reference.name}` : organ.comparison}</h3>
+          </div><Share2 size={17} /></header>
+          {chinese ? (
+            <figure className="comparison-pair">
+              <div>{pair.map(item => (
+                <div key={item.id}>
+                  <OrganArt organ={item} asset="organ" alt="" />
+                  <span>{item.name}</span>
+                </div>
+              ))}</div>
+              <figcaption>{scaleNote}</figcaption>
+            </figure>
+          ) : (
+            <div className="comparison-visual organ-card-image"><OrganArt organ={organ} asset="compare" alt="" /></div>
+          )}
+          <button onClick={() => setCompare(true)}>{t.cards.openComparison} <ArrowRight size={14} /></button>
         </article>
         <article>
           <header><div><em>{t.cards.functionAnimation}</em><h3>{organ.function}</h3></div><Play size={17} /></header>

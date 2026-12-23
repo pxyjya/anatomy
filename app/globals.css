@@ -898,13 +898,37 @@ body:has(.learning-modal[open]) { overflow: hidden; }
 .structure-guide dd { margin: 3px 0 0; line-height: 1.6; }
 
 .tool-button:disabled { opacity: .45; cursor: default; }
+.comparison-pair {
+  margin: auto 0;
+  padding-block: 16px;
+  text-align: center;
+  color: #813d2e;
+  font-size: 14px;
+}
+.comparison-pair > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.comparison-pair img, .study-compare thead img {
+  display: block;
+  object-fit: contain;
+  margin: 0 auto 4px;
+  mix-blend-mode: multiply;
+}
+.comparison-pair img { width: min(100%, 180px); aspect-ratio: 1; }
+.comparison-pair figcaption, .study-compare caption, .compare-note {
+  font: 12px/1.5 system-ui, sans-serif;
+  color: #725e52;
+  padding: 8px 10px;
+  text-align: center;
+}
+.comparison-pair figcaption { padding: 12px 0 0; }
+.study-compare thead img { width: clamp(52px, 10dvh, 88px); height: auto; }
+.study-compare thead th[scope="col"] { text-align: center; vertical-align: middle; }
 .study-compare {
   position: fixed;
   z-index: 22;
   inset: auto 0 max(64px, env(safe-area-inset-bottom));
   margin: auto;
   width: min(640px, calc(100% - 20px));
-  max-height: 50dvh;
+  max-height: min(64dvh, 600px);
   overflow: auto;
   overscroll-behavior: contain;
   background: #fffcf6;
@@ -913,6 +937,8 @@ body:has(.learning-modal[open]) { overflow: hidden; }
   box-shadow: 0 8px 40px #50362633;
 }
 .study-compare header {
+  z-index: 1;
+  padding-block: 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
